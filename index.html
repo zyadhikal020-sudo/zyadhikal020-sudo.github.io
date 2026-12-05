@@ -1850,7 +1850,7 @@ if (!reduce){
   }
 }
 
-window.ZIntro = { skip: finish, typed: function(){ return typed; } };
+window.ZIntro = { skip: finish, typed: function(){ return typed; }, click: click };
 } catch (err) {
   /* if the intro cannot set itself up, never leave a visitor on a dead overlay */
   try {
@@ -1861,6 +1861,149 @@ window.ZIntro = { skip: finish, typed: function(){ return typed; } };
     if (window.ZEyes) window.ZEyes.resume();
   } catch (e2) {}
 }
+})();
+</script>
+
+<script>
+/* ---------------------------------------------------------------
+   Scroll-linked typing.
+   The code blocks and headings in the editor pane start unwritten and
+   type out as the pane scrolls: scroll further and more characters
+   appear, each one with the same mechanical key click as the welcome.
+   Typed text is held once revealed, so scrolling back up never looks
+   like it is deleting work. Ordinary prose lines render normally so the
+   page stays readable to someone skimming it.
+
+   NOT WIRED INTO build.py YET. To finish:
+     1. expose the key click from 07_intro.js:  window.ZIntro.click = click;
+     2. add (d/'07_scrolltype.js').read_text() to build.py after 07_intro.js
+     3. test at 390x844 with real touch scroll, then push.
+   --------------------------------------------------------------- */
+(function(){
+"use strict";
+var codeEl = document.getElementById('code');
+if (!codeEl) return;
+var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) return;                    /* reduced motion: everything renders as it is */
+
+/* --- which lines type. Code blocks and headings earn their keep;
+       prose paragraphs stay put so the page is readable at a glance. */
+function wantsTyping(cl){
+  var html = cl.__orig;
+  if (!html) return false;
+  if (/class="md-h[1-3]"/.test(html)) return true;      /* headings */
+  if (/class="(k|kc|s|n|fn|v|t|at)"/.test(html)) return true;  /* code tokens */
+  if (/class="md-li"/.test(html)) return true;          /* list items */
+  return false;
+}
+
+/* split an html string into tokens so characters can be counted
+   without losing the colour spans */
+function tokenise(html){
+  var out = [], i = 0, tag = /<[^>]*>/g, m;
+  while ((m = tag.exec(html))){
+    if (m.index > i) out.push({t: html.slice(i, m.index)});
+    out.push({h: m[0]});
+    i = m.index + m[0].length;
+  }
+  if (i < html.length) out.push({t: html.slice(i)});
+  var chars = 0;
+  out.forEach(function(o){ if (o.t) chars += o.t.length; });
+  return {parts: out, chars: chars};
+}
+
+function sliceHtml(tok, budget){
+  var out = '', left = budget, open = [];
+  for (var i = 0; i < tok.parts.length; i++){
+    var p = tok.parts[i];
+    if (p.h !== undefined){
+      out += p.h;
+      var close = p.h.match(/^<\/([a-z0-9]+)/i);
+      var openTag = p.h.match(/^<([a-z0-9]+)/i);
+      if (close) open.pop();
+      else if (openTag && !/\/>$/.test(p.h) && !/^(br|img|hr|input)$/i.test(openTag[1])) open.push(openTag[1]);
+      continue;
+    }
+    if (left <= 0) break;
+    if (p.t.length <= left){ out += p.t; left -= p.t.length; }
+    else { out += p.t.slice(0, left); left = 0; break; }
+  }
+  while (open.length) out += '</' + open.pop() + '>';
+  return out;
+}
+
+var items = [];
+function collect(){
+  items = [];
+  var lines = codeEl.querySelectorAll('.cl');
+  for (var i = 0; i < lines.length; i++){
+    var cl = lines[i];
+    if (!cl.__orig) cl.__orig = cl.innerHTML;
+    if (!wantsTyping(cl)) continue;
+    var tok = cl.__tok || (cl.__tok = tokenise(cl.__orig));
+    if (!tok.chars) continue;
+    items.push({el: cl, tok: tok, shown: 0, done: false});
+  }
+}
+collect();
+
+/* the pane is the scroll container on a phone; window scroll covers desktop */
+function scroller(){ return (codeEl.scrollHeight > codeEl.clientHeight + 4) ? codeEl : window; }
+var sc = scroller();
+
+var frame = null, lastY = -1;
+function clickSound(n){
+  if (window.ZIntro && window.ZIntro.click){
+    for (var i = 0; i < n; i++) window.ZIntro.click();
+  }
+}
+
+function paint(){
+  frame = null;
+  var box = codeEl.getBoundingClientRect();
+  var trigger = box.top + box.height * 0.72;   /* a line starts typing when it reaches 72% down the pane */
+  var revealed = 0;
+  for (var i = 0; i < items.length; i++){
+    var it = items[i];
+    if (it.done) continue;
+    var r = it.el.getBoundingClientRect();
+    if (r.top > trigger) continue;            /* still below the typing line */
+    /* how far the line has travelled past the trigger: full line types
+       over roughly 90px of travel, so a slow drag types slowly */
+    var p = (trigger - r.top) / 90;
+    if (p >= 1){ it.shown = it.tok.chars; it.done = true; }
+    else { it.shown = Math.max(it.shown, Math.floor(it.tok.chars * p)); }
+    if (it.shown > 0){
+      it.el.innerHTML = sliceHtml(it.tok, it.shown);
+      revealed++;
+    }
+  }
+  if (revealed) clickSound(Math.min(3, revealed));   /* capped so a fast flick is not a machine gun */
+}
+
+function onScroll(){
+  var y = (sc === window) ? (window.scrollY || 0) : sc.scrollTop;
+  if (y === lastY) return;
+  lastY = y;
+  if (!frame) frame = requestAnimationFrame(paint);
+}
+
+/* first paint: everything above the fold is already typed, nothing below it */
+window.addEventListener('scroll', onScroll, {passive:true});
+codeEl.addEventListener('scroll', onScroll, {passive:true});
+document.getElementById('tabs') && document.getElementById('tabs').addEventListener('click', function(){
+  setTimeout(function(){ collect(); lastY = -1; onScroll(); }, 60);
+});
+onScroll();
+
+window.ZScrollType = {
+  repaint: function(){ collect(); lastY = -1; onScroll(); },
+  stats: function(){
+    var typed = 0, total = 0;
+    items.forEach(function(it){ typed += it.shown; total += it.tok.chars; });
+    return {lines: items.length, typed: typed, total: total};
+  }
+};
 })();
 </script>
 
