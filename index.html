@@ -1719,9 +1719,11 @@ function detach(){
   window.removeEventListener('wheel', skip, true);
   window.removeEventListener('touchstart', skip, true);
 }
+var gestureAt = 0;
 function skip(e){
   if (done) return;
-  if (!started){ initAudio(); startTyping(); return; }
+  if (!started){ gestureAt = Date.now(); initAudio(); startTyping(); return; }
+  if (Date.now() - gestureAt < 700) return;  /* same tap: pointerdown + touchstart + click */
   finish();
 }
 window.addEventListener('pointerdown', skip, true);
