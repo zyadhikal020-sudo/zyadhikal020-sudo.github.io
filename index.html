@@ -121,9 +121,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .panel-body{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 
 .agent-head{display:block;padding:14px 16px 15px;border-bottom:1px solid #2b2b2b;background:radial-gradient(130% 150% at 8% 0%,rgba(86,156,214,.16),rgba(86,156,214,0) 62%),linear-gradient(180deg,#282828,#252526)}
-.avatar{position:relative;width:96px;height:96px;flex:none;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2f3b46,#1a1f24);border:1px solid #3a3a3a}
-.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;filter:saturate(1.02) contrast(1.02)}
-.avatar .eye{position:absolute;width:7.5%;opacity:.45;aspect-ratio:3.3;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#e6fdff 0%,#7fe4ff 34%,rgba(111,227,255,.6) 58%,rgba(111,227,255,0) 78%);mix-blend-mode:screen;transform:translate(-50%,-50%) translate(calc(var(--gx)*1.1px),calc(var(--gy)*.8px)) scaleY(var(--blink));filter:blur(.3px) brightness(1.1)}
+.avatar{position:relative;width:96px;height:96px;flex:none;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2f3b46,#1a1f24);border:1px solid #3a3a3a;rotate:calc(var(--gx,0) * 4.6deg);transition:rotate .18s ease-out}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;filter:saturate(1.02) contrast(1.02);translate:calc(var(--gx,0) * 1.7px) calc(var(--gy,0) * 1.2px)}
+.avatar .eye{position:absolute;width:8.5%;opacity:.62;aspect-ratio:3.3;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#e6fdff 0%,#7fe4ff 34%,rgba(111,227,255,.6) 58%,rgba(111,227,255,0) 78%);mix-blend-mode:screen;transform:translate(-50%,-50%) translate(calc(var(--gx)*1.9px),calc(var(--gy)*1.3px)) scaleY(var(--blink));filter:blur(.3px) brightness(1.1)}
 .avatar .eye.l{left:35.9%;top:50.1%}
 .avatar .eye.r{left:64.6%;top:44.7%}
 .agent-meta{min-width:0}
@@ -171,7 +171,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 @keyframes ring{0%{opacity:.9;transform:scale(.98)}100%{opacity:0;transform:scale(1.18)}}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
-@media (prefers-reduced-motion: reduce){.avatar,.avatar img,.bot-chip{animation:none !important}}
+/* listening: eyes wide, head still */
+.avatar[data-mode="listening"]{rotate:calc(var(--gx,0) * 4.6deg)}
+.avatar[data-mode="listening"] .eye{opacity:.85;width:9.5%}
+.avatar[data-mode="thinking"] .eye{opacity:.75;width:8%}
+.avatar[data-mode="speaking"] .eye{opacity:.9}
+@media (prefers-reduced-motion: reduce){.avatar,.avatar img,.bot-chip{animation:none !important}.avatar{rotate:none !important}.avatar img{translate:none !important}}
 .bot-chip{position:fixed;right:26px;bottom:38px;z-index:40;display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border:1px solid #3a3a3a;border-radius:26px;background:rgba(37,37,38,.94);cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.45);animation:floaty 8s ease-in-out infinite}
 .bot-chip .av{width:34px;height:34px;border-radius:50%;overflow:hidden;position:relative;flex:0 0 auto;border:1px solid #4a4a4a}
 .bot-chip .av img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
@@ -1385,24 +1390,60 @@ if(!reduce){
   }
 }
 
-/* the eyes: blink + follow the cursor */
-var root=document.documentElement, gx=0, gy=0, tx=0, ty=0, blink=0, nextBlink=performance.now()+2600;
-addEventListener('mousemove',function(e){
-  tx=(e.clientX/innerWidth-0.5)*2; ty=(e.clientY/innerHeight-0.5)*2;
-},{passive:true});
-addEventListener('touchmove',function(){ tx=0; ty=0; },{passive:true});
+/* the eyes: blink, follow the cursor or the thumb, and lean the head that way.
+   On a phone the target is the thumb, measured from the robot's own centre, so
+   it looks at him instead of going blank. With no input for a few seconds it
+   wanders slowly, which is what makes it read as alive rather than paused. */
+var root=document.documentElement, gx=0, gy=0, tx=0, ty=0, blink=0,
+    nextBlink=performance.now()+2600, lastInput=performance.now(), wander=0;
+function avatarEl(){ return document.getElementById('avatar') || document.querySelector('.sheet-handle .avatar'); }
+function aim(cx0, cy0){
+  var a=avatarEl(), cx=innerWidth*0.5, cy=innerHeight*0.42;
+  if(a){ var r=a.getBoundingClientRect(); if(r.width){ cx=r.left+r.width*0.5; cy=r.top+r.height*0.5; } }
+  var dx=(cx0-cx)/Math.max(150, innerWidth*0.46);
+  var dy=(cy0-cy)/Math.max(150, innerHeight*0.46);
+  tx=Math.max(-1, Math.min(1, dx));
+  ty=Math.max(-1, Math.min(1, dy));
+  lastInput=performance.now();
+}
+addEventListener('pointermove', function(e){ aim(e.clientX, e.clientY); }, {passive:true});
+addEventListener('touchstart', function(e){ var t=e.touches&&e.touches[0]; if(t) aim(t.clientX, t.clientY); }, {passive:true});
+addEventListener('touchmove', function(e){ var t=e.touches&&e.touches[0]; if(t) aim(t.clientX, t.clientY); }, {passive:true});
+/* the vars are written on the avatars themselves, not on :root: a root write
+   invalidates every element on the page, and at 4x throttle on a phone that
+   alone was costing half the frame rate. */
+var eyeHosts=(function(){
+  var out=[], a1=document.getElementById('avatar'), a2=document.querySelector('.sheet-handle .avatar');
+  if(a1) out.push(a1); if(a2) out.push(a2);
+  return out.length?out:[root];
+})();
+var lastGX=9, lastGY=9, lastB=9, lastWrite=0;
 var last=performance.now(), paused=false, glx=0, gly=0, glUntil=0;
 function loop(now){
   if(paused) return;
   var dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(now-lastInput>3600){
+    wander+=dt*0.7;
+    tx=Math.sin(wander)*0.34;
+    ty=Math.sin(wander*0.63+1.1)*0.26;
+  }
   var ax=tx, ay=ty; if(now<glUntil){ ax=tx+glx; ay=ty+gly; }
   gx+=(ax-gx)*Math.min(1,dt*7); gy+=(ay-gy)*Math.min(1,dt*7);
   if(now>nextBlink && blink===0){ blink=now; nextBlink=now+2200+Math.random()*3200; }
   var b=0;
   if(blink){ var k=(now-blink)/150; if(k>=1){ blink=0; } else { b=k<0.5?k*2:(1-k)*2; } }
-  root.style.setProperty('--gx',gx.toFixed(3));
-  root.style.setProperty('--gy',gy.toFixed(3));
-  root.style.setProperty('--blink',(1-b*0.94).toFixed(3));
+  var bv=1-b*0.94;
+  if(now-lastWrite>26 && (Math.abs(gx-lastGX)>0.0015 || Math.abs(gy-lastGY)>0.0015 || Math.abs(bv-lastB)>0.004)){
+    lastWrite=now;
+    lastGX=gx; lastGY=gy; lastB=bv;
+    var gxs=gx.toFixed(3), gys=gy.toFixed(3), bvs=bv.toFixed(3);
+    for(var hi=0; hi<eyeHosts.length; hi++){
+      var h=eyeHosts[hi];
+      h.style.setProperty('--gx',gxs);
+      h.style.setProperty('--gy',gys);
+      h.style.setProperty('--blink',bvs);
+    }
+  }
   requestAnimationFrame(loop);
 }
 if(!reduce) requestAnimationFrame(loop); else { root.style.setProperty('--blink','1'); }
@@ -1922,6 +1963,7 @@ function ask(raw){
   var i=0;
   (function step(){
     if(i<lines.length){ trace.appendChild(el('div',null,lines[i++])); scrollLog(); setTimeout(step,170); return; }
+    mode('speaking');
     typeText(ans, a.text, function(){
       if(a.ok && a.src){ var s=el('div','src'); setDir(s, lang); s.innerHTML=(ar?'من ':'from ')+'<b>'+a.src+'</b>'; body.appendChild(s); }
       var f=pickFollowup(lang);
@@ -2965,7 +3007,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0838'
+    dbg.textContent = 'build 1205-0845'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
