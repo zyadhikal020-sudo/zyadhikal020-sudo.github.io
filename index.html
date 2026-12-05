@@ -181,6 +181,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .snd:hover{border-color:#5a5a5a;color:#fff}
 .snd.off{color:#8a8a8a}
 html[data-muted="1"] .snd{opacity:.75}
+.intro{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(16,16,17,.5);-webkit-backdrop-filter:blur(6px) saturate(.9);backdrop-filter:blur(6px) saturate(.9);transition:opacity .45s ease}
+.intro.gone{opacity:0;pointer-events:none;-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(16,16,17,.78)}
+.intro-stage{display:flex;flex-direction:column;align-items:center;gap:28px}
+.intro-line{font-family:'JBM',ui-monospace,monospace;font-size:clamp(20px,3.4vw,34px);color:#d7d7d7;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.intro-line .pr{color:#4ec9b0}
+.intro-line .cur{display:inline-block;width:2px;height:1.05em;background:#aeafad;animation:blink 1.05s steps(1) infinite}
+.intro-bot{width:104px;height:104px;border-radius:14px;overflow:hidden;border:1px solid #3a3a3a;background:#1f2429;opacity:0;transform:translateY(10px) scale(.92);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1);position:relative}
+.intro-bot.in{opacity:1;transform:translateY(0) scale(1)}
+.intro-bot img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.dock-hidden{opacity:0;pointer-events:none}
+.intro:not(.gone) + .app *{animation-play-state:paused!important}
+.app{perspective:1800px;perspective-origin:50% 42%}
+#work{transform-style:preserve-3d;will-change:transform}
+@media (prefers-reduced-motion: reduce){.intro,.intro-bot{transition:none !important}.intro-line .cur{animation:none}}
 
 .ask-row{border-top:1px solid #2b2b2b;padding:10px 12px 12px;background:#252526}
 .ask-box{display:flex;align-items:center;gap:8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;padding:8px 10px}
@@ -245,6 +259,12 @@ html[data-muted="1"] .snd{opacity:.75}
 </head>
 
 <body>
+<div class="intro" id="intro">
+  <div class="intro-stage">
+    <div class="intro-line"><span class="pr">&gt;</span><span id="introTxt"></span><i class="cur"></i></div>
+    <div class="intro-bot" id="introBot"><img alt="Zyad's agent"></div>
+  </div>
+</div>
 <div class="app">
 
   <header class="titlebar">
@@ -974,8 +994,9 @@ addEventListener('mousemove',function(e){
   tx=(e.clientX/innerWidth-0.5)*2; ty=(e.clientY/innerHeight-0.5)*2;
 },{passive:true});
 addEventListener('touchmove',function(){ tx=0; ty=0; },{passive:true});
-var last=performance.now();
+var last=performance.now(), paused=false;
 function loop(now){
+  if(paused) return;
   var dt=Math.min(0.05,(now-last)/1000); last=now;
   gx+=(tx-gx)*Math.min(1,dt*7); gy+=(ty-gy)*Math.min(1,dt*7);
   if(now>nextBlink && blink===0){ blink=now; nextBlink=now+2200+Math.random()*3200; }
@@ -987,6 +1008,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 if(!reduce) requestAnimationFrame(loop); else { root.style.setProperty('--blink','1'); }
+window.ZEyes={ pause:function(){ paused=true; }, resume:function(){ if(!paused) return; paused=false; last=performance.now(); requestAnimationFrame(loop); } };
 window.ZShell={ setMode:function(m){ var a=document.getElementById('avatar'); if(a) a.dataset.mode=m; var c=document.getElementById('botChip'); if(c) c.dataset.mode=m; } };
 var chip=document.getElementById('botChip');
 if(chip){ var ci=chip.querySelector('img'), pa=document.querySelector('.agent-head .avatar img'); if(ci&&pa&&pa.src) ci.src=pa.src;
@@ -1008,7 +1030,7 @@ var synth = window.speechSynthesis || null;
 var voices = [];
 var muted = false;
 try { muted = localStorage.getItem(KEY) === 'muted'; } catch(e){}
-var current = null;
+var current = null, helloActive = false;
 var greeted = false;
 var armed = false;
 var anyStarted = false;
@@ -1040,7 +1062,7 @@ function pickVoice(lang){
 function setMode(m){ if (window.ZShell && window.ZShell.setMode) window.ZShell.setMode(m); }
 
 function cancel(){
-  current = null;
+  current = null; helloActive = false;
   if (!synth) return;
   try { synth.cancel(); } catch(e){}
 }
@@ -1056,7 +1078,7 @@ function speak(text, lang){
   u.rate = lang === 'ar' ? 0.97 : 1.03;
   u.pitch = 1;
   u.onstart = function(){ anyStarted = true; setMode('speaking'); };
-  u.onend = function(){ if (current === u){ current = null; setMode('idle'); } };
+  u.onend = function(){ if (current === u){ current = null; setMode('idle'); } helloActive = false; };
   u.onerror = function(e){
     if (current === u){ current = null; setMode('idle'); }
     if (e && (e.error === 'not-allowed' || e.error === 'NotAllowedError')) armGesture();
@@ -1085,8 +1107,12 @@ function armGesture(){
   window.addEventListener('touchstart', go, true);
 }
 
+function introUp(){ var i=document.getElementById('intro'); return !!(i && !i.classList.contains('gone')); }
+function visitorLang(){ return /^ar/i.test(navigator.language || '') ? 'ar' : 'en'; }
+function helloText(l){ return l === 'ar' ? '\u0623\u0642\u062F\u0631 \u0623\u0633\u0627\u0639\u062F\u0643 \u0625\u0632\u0627\u064A\u061F' : 'Can I help you?'; }
+function sayHello(){ var l = visitorLang(); greeted = true; var ok = speak(helloText(l), l); helloActive = !!ok; return ok; }
 function greet(){
-  if (greeted || muted) return;
+  if (greeted || muted || introUp()) return;
   greeted = true;
   var ar = /^ar/i.test(navigator.language || '');
   speak(ar ? 'أهلًا، أقدر أساعدك إزاي؟' : 'How can I help you?', ar ? 'ar' : 'en');
@@ -1113,7 +1139,7 @@ function toggle(){
   try { localStorage.setItem(KEY, muted ? 'muted' : 'on'); } catch(e){}
   if (muted){ cancel(); setMode('idle'); }
   renderToggle();
-  if (!muted && !greeted){ greeted = true; var ar = /^ar/i.test(navigator.language || ''); speak(ar ? 'أهلًا، أقدر أساعدك إزاي؟' : 'How can I help you?', ar ? 'ar' : 'en'); }
+  if (!muted && !greeted && !introUp()){ sayHello(); }
   return muted;
 }
 
@@ -1122,7 +1148,7 @@ document.addEventListener('click', function(e){
   if (b){ e.preventDefault(); toggle(); }
 }, true);
 
-window.ZVoice = { speak: speak, cancel: cancel, greet: greet, toggle: toggle, isMuted: function(){ return muted; }, voiceFor: function(l){ var v = pickVoice(l); return v ? v.name + ' · ' + v.lang : null; }, voices: function(){ return voices.length; } };
+window.ZVoice = { speak: speak, cancel: cancel, greet: greet, sayHello: sayHello, isSpeaking: function(){ return !!current; }, isHelloSpeaking: function(){ return !!current && helloActive; }, markGreeted: function(){ greeted = true; }, toggle: toggle, isMuted: function(){ return muted; }, voiceFor: function(l){ var v = pickVoice(l); return v ? v.name + ' · ' + v.lang : null; }, voices: function(){ return voices.length; } };
 renderToggle();
 if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(greet, 400);
 else window.addEventListener('load', function(){ setTimeout(greet, 400); });
@@ -1522,6 +1548,211 @@ form.addEventListener('submit',function(e){ e.preventDefault(); ask(input.value)
 input.addEventListener('input',function(){ if(!busy) mode(input.value?'listening':'idle'); });
 input.addEventListener('blur',function(){ if(!busy) mode('idle'); });
 greet();
+})();
+</script>
+
+<script>
+/* ---------------------------------------------------------------
+   Intro + depth. A two second welcome typed like a code line, with
+   generated key clicks, then the robot travels into its dock.
+   Any click, tap, scroll or key skips it. Depth is perspective only:
+   the VS Code anatomy stays exactly as it is.
+   --------------------------------------------------------------- */
+(function(){
+"use strict";
+var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var intro = document.getElementById('intro');
+if (!intro){ return; }
+var txt = document.getElementById('introTxt');
+var bot = document.getElementById('introBot');
+var chip = document.getElementById('botChip');
+var work = document.getElementById('work');
+var botImg = bot.querySelector('img');
+var srcImg = document.querySelector('.agent-head .avatar img');
+if (botImg && srcImg && srcImg.src) botImg.src = srcImg.src;
+if (window.ZEyes) window.ZEyes.pause();
+var WORD = 'welcome';
+var done = false, typed = 0, typeTimer = null, autoTimer = null;
+
+/* ---------- generated key clicks (no audio file, no network) */
+var actx = null, soundOn = false;
+function audioAllowed(){ return !(window.ZVoice && window.ZVoice.isMuted && window.ZVoice.isMuted()); }
+function initAudio(){
+  if (reduce || actx) return;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { actx = new AC(); } catch(e){ actx = null; return; }
+  if (actx.state === 'running'){ soundOn = true; return; }
+  try { actx.resume(); } catch(e){}
+  soundOn = actx.state === 'running';
+  if (!soundOn){
+    var arm = function(){
+      window.removeEventListener('pointerdown', arm, true);
+      window.removeEventListener('keydown', arm, true);
+      window.removeEventListener('touchstart', arm, true);
+      window.removeEventListener('wheel', arm, true);
+      try { actx.resume(); } catch(e){}
+      soundOn = actx.state === 'running';
+    };
+    window.addEventListener('pointerdown', arm, true);
+    window.addEventListener('keydown', arm, true);
+    window.addEventListener('touchstart', arm, true);
+    window.addEventListener('wheel', arm, true);
+  }
+}
+function click(){
+  if (!soundOn || !actx || !audioAllowed()) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+  o.type = 'square';
+  o.frequency.setValueAtTime(1500 + Math.random() * 700, t);
+  o.frequency.exponentialRampToValueAtTime(700 + Math.random() * 300, t + 0.03);
+  f.type = 'highpass'; f.frequency.value = 600;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.045, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+  o.connect(f); f.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + 0.05);
+}
+
+/* ---------- typing */
+function typeStep(){
+  if (done) return;
+  if (typed < WORD.length){
+    txt.textContent = WORD.slice(0, ++typed);
+    click();
+    typeTimer = setTimeout(typeStep, reduce ? 0 : 270);
+    return;
+  }
+  revealBot();
+}
+function revealBot(){
+  if (done) return;
+  bot.classList.add('in');
+  if (window.ZVoice && window.ZVoice.sayHello) window.ZVoice.sayHello();
+  autoTimer = setTimeout(finish, 9000);
+}
+
+/* ---------- once docked, hovering the robot says its line again */
+var hoverBound = false;
+function bindHover(){
+  if (hoverBound || !chip) return;
+  hoverBound = true;
+  chip.addEventListener('pointerenter', function(e){
+    if (e && e.pointerType && e.pointerType !== 'mouse') return;
+    if (!window.ZVoice || window.ZVoice.isMuted()) return;
+    if (window.ZVoice.isSpeaking && window.ZVoice.isSpeaking() && !(window.ZVoice.isHelloSpeaking && window.ZVoice.isHelloSpeaking())) return;
+    var a = document.getElementById('avatar');
+    if (a && a.dataset.mode === 'thinking') return;
+    window.ZVoice.sayHello();
+  });
+}
+
+/* ---------- the robot travels to its dock in one transform */
+function finish(){
+  if (done) return;
+  done = true;
+  clearTimeout(typeTimer); clearTimeout(autoTimer);
+  detach();
+  var target = chip ? chip.getBoundingClientRect() : null;
+  var from = bot.getBoundingClientRect();
+  if (reduce || !target || !from.width){
+    intro.classList.add('gone');
+    setTimeout(function(){ if (intro.parentNode) intro.parentNode.removeChild(intro); }, 60);
+    if (chip) chip.classList.remove('dock-hidden');
+    if (window.ZEyes) window.ZEyes.resume();
+    bindHover();
+    return;
+  }
+  if (target.width < 4 || target.height < 4){
+    bot.style.transition = 'transform .5s ease, opacity .5s ease';
+    bot.style.transform = 'translate3d(0,16px,0) scale(.9)';
+    bot.style.opacity = '0';
+    intro.classList.add('gone');
+    setTimeout(function(){
+      if (intro.parentNode) intro.parentNode.removeChild(intro);
+      if (window.ZEyes) window.ZEyes.resume();
+    }, 520);
+    return;
+  }
+  var s = target.width / from.width;
+  var dx = (target.left + target.width / 2) - (from.left + from.width / 2);
+  var dy = (target.top + target.height / 2) - (from.top + from.height / 2);
+  bot.style.transformOrigin = '50% 50%';
+  bot.style.transition = 'transform .72s cubic-bezier(.32,.72,.24,1), opacity .72s ease';
+  bot.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + s + ') rotateX(-18deg)';
+  bot.style.opacity = '.9';
+  intro.classList.add('gone');
+  setTimeout(function(){
+    if (intro.parentNode) intro.parentNode.removeChild(intro);
+    if (chip) chip.classList.remove('dock-hidden');
+    if (window.ZEyes) window.ZEyes.resume();
+    bindHover();
+  }, 740);
+}
+
+/* ---------- skip on any input */
+function detach(){
+  window.removeEventListener('pointerdown', skip, true);
+  window.removeEventListener('keydown', skip, true);
+  window.removeEventListener('wheel', skip, true);
+  window.removeEventListener('touchstart', skip, true);
+}
+function skip(e){
+  if (done) return;
+  if (e && e.type === 'pointerdown' && e.target && e.target.closest && e.target.closest('.intro-bot')) return;
+  finish();
+}
+window.addEventListener('pointerdown', skip, true);
+window.addEventListener('keydown', skip, true);
+window.addEventListener('wheel', skip, true);
+window.addEventListener('touchstart', skip, true);
+
+/* ---------- start */
+if (chip) chip.classList.add('dock-hidden');
+initAudio();
+if (reduce){ txt.textContent = WORD; revealBot(); }
+else { typeTimer = setTimeout(typeStep, 260); }
+
+/* ---------------------------------------------------------------
+   Depth: perspective on the window, a small tilt that follows the
+   cursor, and the editor's own scroll pushing the layers apart.
+   Text is never scaled or blurred; angles stay under a degree.
+   --------------------------------------------------------------- */
+if (!reduce && matchMedia('(min-width: 1001px)').matches){
+  var px = 0, py = 0, cx = 0, cy = 0, raf = null;
+  var MAX = 0.9;
+  function frame(){
+    cx += (px - cx) * 0.08;
+    cy += (py - cy) * 0.08;
+    work.style.transform = 'rotateX(' + (cy * MAX).toFixed(3) + 'deg) rotateY(' + (cx * MAX).toFixed(3) + 'deg)';
+    if (Math.abs(px - cx) > 0.001 || Math.abs(py - cy) > 0.001){ raf = requestAnimationFrame(frame); }
+    else { raf = null; }
+  }
+  addEventListener('pointermove', function(e){
+    px = (e.clientX / innerWidth - 0.5) * 2;
+    py = (e.clientY / innerHeight - 0.5) * 2;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }, {passive:true});
+
+  var code = document.querySelector('.code');
+  var panel = document.getElementById('panel');
+  var side = document.querySelector('.sidebar');
+  if (code && panel && side){
+    var lastZ = 0;
+    code.addEventListener('scroll', function(){
+      var z = Math.min(40, code.scrollTop * 0.06);
+      if (Math.abs(z - lastZ) < 0.5) return;
+      lastZ = z;
+      panel.style.transform = 'translateZ(' + (26 + z).toFixed(1) + 'px)';
+      side.style.transform = 'translateZ(' + (-16 - z * 0.35).toFixed(1) + 'px)';
+    }, {passive:true});
+    panel.style.transform = 'translateZ(26px)';
+    side.style.transform = 'translateZ(-16px)';
+  }
+}
+
+window.ZIntro = { skip: finish, typed: function(){ return typed; } };
 })();
 </script>
 
