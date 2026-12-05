@@ -552,6 +552,21 @@ body.light ::selection{background:#cfe3ff}
 .file{transition:background .16s ease,color .16s ease}
 .ln.proj-line{transition:background .18s ease}
 
+/* the row that lifts into the project view */
+.lift{position:fixed;margin:0!important;pointer-events:none;z-index:9000;background:var(--ed,#1e1e1e);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55);will-change:transform,opacity}
+body.light .lift{background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+
+/* the recruiter tour caption */
+.tour-cap{position:fixed;left:50%;bottom:44px;transform:translate(-50%,14px);z-index:9500;display:flex;align-items:center;gap:12px;width:min(92vw,620px);box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:10px;background:rgba(20,22,26,.94);color:#eaeaea;font:14px/1.45 var(--ui,system-ui,sans-serif);box-shadow:0 16px 40px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.10);opacity:0;transition:opacity .28s ease,transform .28s ease}
+body.light .tour-cap{background:rgba(255,255,255,.97);color:#1d1d1d;border-color:rgba(0,0,0,.10)}
+.tour-cap.on{opacity:1;transform:translate(-50%,0)}
+.tour-cap .tc-skip{flex:0 0 auto;font:600 12px/1 var(--ui,system-ui,sans-serif);color:#9fc7ee;background:none;border:1px solid rgba(159,199,238,.45);border-radius:6px;padding:7px 9px;cursor:pointer}
+.tour-cap .tc-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#3fa3ff;box-shadow:0 0 0 4px rgba(63,163,255,.18)}
+@media (max-width:1000px){.tour-cap{bottom:calc(88px + env(safe-area-inset-bottom));font-size:13px;gap:10px;padding:9px 10px 9px 13px}}
+.tour-cap .tc-text{flex:1 1 auto;min-width:0}
+body.tour-on #botChip{opacity:0!important;pointer-events:none!important;transition:opacity .3s ease}
+@media (prefers-reduced-motion: reduce){.tour-cap{transition:none}}
+
 /* a soft light that follows the pointer or the thumb */
 .glow{position:fixed;left:0;top:0;width:70vmax;height:70vmax;margin-left:-35vmax;margin-top:-35vmax;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s ease;will-change:transform;background:radial-gradient(circle at 50% 50%,rgba(86,156,214,.13),rgba(86,156,214,.05) 38%,rgba(86,156,214,0) 68%)}
 body.light .glow{background:radial-gradient(circle at 50% 50%,rgba(10,102,194,.10),rgba(10,102,194,.04) 38%,rgba(10,102,194,0) 68%)}
@@ -772,6 +787,7 @@ body,.titlebar,.sidebar,.activity,.tabs,.tab,.panel,.statusbar,.code,.crumbs,.ag
     <span class="sb right hide-s" id="sbLang">Markdown</span>
     <button class="sb right" id="sbLangBtn" type="button" title="Language">EN</button>
     <button class="sb right" id="sbClock" type="button" title="Cairo time">--:--:--</button>
+    <button class="sb right" id="sbTour" type="button" title="Recruiter tour">Tour</button>
     <button class="sb right" id="sbTheme" type="button" title="Theme">Dark</button>
     <button class="sb right" id="sbSound" type="button" title="Sound">sound</button>
   </footer>
@@ -2231,12 +2247,42 @@ if(projSec){
 }
 codeEl.addEventListener('click', function(e){
   var ln = e.target && e.target.closest ? e.target.closest('.ln[data-proj]') : null;
-  if(ln) openProject(+ln.dataset.proj);
+  if(ln) openProject(+ln.dataset.proj, ln);
 });
 
 var projView=document.getElementById('projView');
 function shotSrc(id){ var im=document.getElementById(id); return im ? im.src : ''; }
-function openProject(n){
+
+/* the row a recruiter tapped becomes the panel: a clone flies from the row
+   into the project view while the view fades in underneath. transform+opacity
+   only, one element, removed when it lands. */
+function liftFrom(srcEl){
+  if(!srcEl || !projView) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var from = srcEl.getBoundingClientRect();
+  var toEl = projView.firstElementChild || projView;
+  var to = toEl.getBoundingClientRect();
+  if(!from.width || !to.width) return;
+  var clone = srcEl.cloneNode(true);
+  clone.classList.add('lift');
+  clone.style.left = from.left + 'px';
+  clone.style.top = from.top + 'px';
+  clone.style.width = from.width + 'px';
+  clone.style.height = from.height + 'px';
+  clone.style.opacity = '0.96';
+  clone.style.transition = 'none';
+  document.body.appendChild(clone);
+  var dx = to.left - from.left, dy = to.top - from.top;
+  var sx = to.width / from.width, sy = to.height / from.height;
+  requestAnimationFrame(function(){
+    clone.style.transition = 'transform .44s cubic-bezier(.22,.8,.24,1), opacity .44s ease';
+    clone.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+    clone.style.opacity = '0';
+  });
+  setTimeout(function(){ if(clone.parentNode) clone.parentNode.removeChild(clone); }, 520);
+}
+
+function openProject(n, srcEl){
   var p=PROJECTS[n]; if(!p || !projView) return;
   blip();
   document.getElementById('pvName').textContent=p.name;
@@ -2257,6 +2303,7 @@ function openProject(n){
   links.appendChild(back);
   showView('proj');
   projView.setAttribute('aria-hidden','false');
+  liftFrom(srcEl);
 }
 var pvClose=document.getElementById('pvClose');
 if(pvClose) pvClose.addEventListener('click', function(){ showView(null); });
@@ -2269,6 +2316,87 @@ function showView(which){
     v.setAttribute('aria-hidden', on?'false':'true');
   });
 }
+
+/* ================= the recruiter tour: thirty seconds, hands free ================= */
+var tourCap=null, tourTimers=[], tourOn=false;
+function tourLabel(){
+  var b=document.getElementById('sbTour');
+  if(b) b.textContent = (typeof LANG!=='undefined' && LANG==='ar') ? 'جولة' : 'Tour';
+}
+function tourClear(){ tourTimers.forEach(function(t){ clearTimeout(t); }); tourTimers=[]; }
+function tourKey(e){ if(e.key==='Escape') tourStop(); }
+function tourStop(){
+  if(!tourOn) return;
+  tourOn=false; tourClear();
+  document.removeEventListener('pointerdown', tourStop, true);
+  document.removeEventListener('keydown', tourKey, true);
+  document.body.classList.remove('tour-on');
+  var c=tourCap; tourCap=null;
+  if(c){ c.classList.remove('on'); setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); }, 300); }
+  var b=document.getElementById('sbTour'); if(b) b.classList.remove('on');
+  tourLabel();
+}
+function tourStart(){
+  if(tourOn){ tourStop(); return; }
+  if(!projView) return;
+  tourOn=true;
+  var ar = (typeof LANG!=='undefined' && LANG==='ar');
+  var lines = ar ? [
+    '١ / ٦ · زيد حكال، مهندس ذكاء اصطناعي في الجيزة. البورتفوليو كله هو المحرر ده.',
+    '٢ / ٦ · ثلاث سنين في تشغيل المطاعم، وبعدها شغل الذكاء الاصطناعي.',
+    '٣ / ٦ · مشروعين اشتغلوا فعلاً، مش تجارب على الورق.',
+    '٤ / ٦ · أرقام من التشغيل الحقيقي، وريبو مفتوح ورا كل مشروع.',
+    '٥ / ٦ · العميل اللي في الجنب بيجاوب من الملفات دي بس، مش من دماغه.',
+    '٦ / ٦ · السيرة والجيت هاب والإيميل على بعد ضغطة.'
+  ] : [
+    '1 / 6 · Zyad Hikal, AI engineer in Giza. The whole portfolio is this editor.',
+    '2 / 6 · Three years of restaurant operations, then the AI work.',
+    '3 / 6 · Two projects that actually ran, not tutorials.',
+    '4 / 6 · Real numbers from the runs, and a public repo behind each one.',
+    '5 / 6 · The agent answers only from these files, never from thin air.',
+    '6 / 6 · CV, GitHub and email are one tap away.'
+  ];
+  var acts = [
+    function(){ window.scrollTo(0,0); activate(0); if(codeEl) codeEl.scrollTop=0; },
+    function(){ activate(1); if(codeEl) codeEl.scrollTop=0; },
+    function(){
+      activate(2);
+      var ln = codeEl ? codeEl.querySelector('.ln[data-proj="0"]') : null;
+      if(ln && ln.scrollIntoView) ln.scrollIntoView({block:'center'});
+      openProject(0, ln);
+    },
+    function(){ openProject(1, null); },
+    function(){ showView(null); openAgent(); },
+    function(){ showView(null); activate(4); }
+  ];
+  tourCap=document.createElement('div');
+  tourCap.className='tour-cap';
+  if(ar) tourCap.setAttribute('dir','rtl');
+  tourCap.innerHTML='<span class="tc-dot"></span><span class="tc-text"></span>';
+  var skip=document.createElement('button');
+  skip.type='button'; skip.className='tc-skip'; skip.textContent = ar ? 'تخطي' : 'Skip';
+  skip.addEventListener('click', function(e){ e.stopPropagation(); tourStop(); });
+  tourCap.appendChild(skip);
+  document.body.appendChild(tourCap);
+  document.body.classList.add('tour-on');
+  var txt=tourCap.querySelector('.tc-text');
+  requestAnimationFrame(function(){ tourCap.classList.add('on'); });
+  acts.forEach(function(fn,i){
+    tourTimers.push(setTimeout(function(){
+      if(!tourOn) return;
+      txt.textContent = lines[i];
+      try { fn(); } catch(e) {}
+    }, i*5000));
+  });
+  tourTimers.push(setTimeout(tourStop, 30000));
+  document.addEventListener('pointerdown', tourStop, true);
+  document.addEventListener('keydown', tourKey, true);
+  var b=document.getElementById('sbTour'); if(b) b.classList.add('on');
+  tourLabel();
+}
+var tourBtn=document.getElementById('sbTour');
+if(tourBtn) tourBtn.addEventListener('click', function(e){ e.stopPropagation(); tourStart(); });
+tourLabel();
 
 /* ================= zyad.agent tab ================= */
 var avLog=document.getElementById('avLog'), avChips=document.getElementById('avChips'),
@@ -2329,7 +2457,7 @@ function cardFor(a, q, lang){
     body.appendChild(tags);
     var row=document.createElement('div'); row.className='row';
     var b1=document.createElement('button'); b1.className='btn'; b1.type='button'; b1.textContent=t('cardProject');
-    b1.addEventListener('click', function(){ openProject(PROJECTS.indexOf(p)); });
+    b1.addEventListener('click', function(){ openProject(PROJECTS.indexOf(p), b1); });
     var b2=document.createElement('a'); b2.className='btn'; b2.href=p.repo; b2.target='_blank'; b2.rel='noopener'; b2.textContent=t('cardRepo')+' ↗';
     row.appendChild(b1); row.appendChild(b2); body.appendChild(row);
     c.appendChild(body); return c;
@@ -2759,22 +2887,34 @@ if (!reduce){
   var wide = matchMedia('(min-width: 1001px)').matches;
   var px = 0, py = 0, cx = 0, cy = 0, zT = 0, zN = 0, raf = null;
   var MAX = wide ? 1.5 : 2.4;
+  var chromeEl = document.querySelector('.tabs');
+  var miniEl = document.getElementById('minimap');
   function frame(){
     cx += (px - cx) * 0.08;
     cy += (py - cy) * 0.08;
     zN += (zT - zN) * 0.12;
     work.style.transform = 'translateZ(' + zN.toFixed(2) + 'px) rotateX(' + (cy * MAX).toFixed(3) + 'deg) rotateY(' + (cx * MAX).toFixed(3) + 'deg)';
+    if (chromeEl) chromeEl.style.transform = 'translate3d(' + (-cx * 5).toFixed(1) + 'px,' + (-cy * 3).toFixed(1) + 'px,0)';
+    if (miniEl) miniEl.style.transform = 'translate3d(' + (cx * 7).toFixed(1) + 'px,' + (cy * 5).toFixed(1) + 'px,0)';
     if (Math.abs(px - cx) > 0.001 || Math.abs(py - cy) > 0.001 || Math.abs(zT - zN) > 0.05){ raf = requestAnimationFrame(frame); }
     else { raf = null; }
   }
   function kick(){ if (!raf) raf = requestAnimationFrame(frame); }
-  if (wide){
-    addEventListener('pointermove', function(e){
-      px = (e.clientX / innerWidth - 0.5) * 2;
-      py = (e.clientY / innerHeight - 0.5) * 2;
+  addEventListener('pointermove', function(e){
+    px = (e.clientX / innerWidth - 0.5) * 2;
+    py = (e.clientY / innerHeight - 0.5) * 2;
+    kick();
+  }, {passive:true});
+  if (!wide){
+    addEventListener('touchmove', function(e){
+      var t = e.touches && e.touches[0];
+      if (!t) return;
+      px = (t.clientX / innerWidth - 0.5) * 2;
+      py = (t.clientY / innerHeight - 0.5) * 2;
       kick();
     }, {passive:true});
-  } else if (window.DeviceOrientationEvent){
+  }
+  if (!wide && window.DeviceOrientationEvent){
     addEventListener('deviceorientation', function(e){
       if (e.gamma == null && e.beta == null) return;
       var g = Math.max(-26, Math.min(26, e.gamma || 0));
@@ -2825,7 +2965,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0824'
+    dbg.textContent = 'build 1205-0836'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
