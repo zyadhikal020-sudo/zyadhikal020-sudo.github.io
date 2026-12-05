@@ -187,6 +187,10 @@ html[data-muted="1"] .snd{opacity:.75}
 .intro-line{font-family:'JBM',ui-monospace,monospace;font-size:clamp(20px,3.4vw,34px);color:#d7d7d7;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
 .intro-line .pr{color:#4ec9b0}
 .intro-line .cur{display:inline-block;width:2px;height:1.05em;background:#aeafad;animation:blink 1.05s steps(1) infinite}
+.intro-gate{margin-top:-6px;display:flex;flex-direction:column;align-items:center;gap:7px;transition:opacity .3s ease}
+.intro-gate.off{opacity:0;pointer-events:none}
+.intro-gate span{font-family:'JBM',ui-monospace,monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#cfcfcf;border:1px solid #3f3f3f;border-radius:4px;padding:8px 18px;background:rgba(37,37,38,.92)}
+.intro-gate small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a}
 .intro-bot{width:104px;height:104px;border-radius:14px;overflow:hidden;border:1px solid #3a3a3a;background:#1f2429;opacity:0;transform:translateY(10px) scale(.92);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1);position:relative}
 .intro-bot.in{opacity:1;transform:translateY(0) scale(1)}
 .intro-bot img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
@@ -257,12 +261,14 @@ html[data-muted="1"] .snd{opacity:.75}
   .code,.chat{scroll-behavior:auto}
 }
 </style>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="%23252526"/><text x="32" y="44" font-family="monospace" font-size="34" fill="%234ec9b0" text-anchor="middle">Z</text></svg>'>
 </head>
 
 <body>
 <div class="intro" id="intro">
   <div class="intro-stage">
     <div class="intro-line"><span class="pr">&gt;</span><span id="introTxt"></span><i class="cur"></i></div>
+    <div class="intro-gate" id="introGate"><span>click to enter</span><small>sound on</small></div>
     <div class="intro-bot" id="introBot"><img alt="Zyad's agent"></div>
   </div>
 </div>
@@ -1564,6 +1570,7 @@ greet();
 var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var intro = document.getElementById('intro');
 if (!intro){ return; }
+window.addEventListener('error', function(){ try { if (intro && intro.parentNode && !done){ intro.parentNode.removeChild(intro); if (chip) chip.classList.remove('dock-hidden'); } } catch(e){} });
 var txt = document.getElementById('introTxt');
 var bot = document.getElementById('introBot');
 var chip = document.getElementById('botChip');
@@ -1573,6 +1580,15 @@ var srcImg = document.querySelector('.agent-head .avatar img');
 if (botImg && srcImg && srcImg.src) botImg.src = srcImg.src;
 if (window.ZEyes) window.ZEyes.pause();
 var WORD = 'welcome';
+var gate = document.getElementById('introGate');
+var started = false, watchdog = null;
+function startTyping(){
+  if (started || done) return;
+  started = true;
+  if (gate) gate.classList.add('off');
+  watchdog = setTimeout(function(){ if (!done && !bot.classList.contains('in')) finish(); }, 6000);
+  typeTimer = setTimeout(typeStep, 260);
+}
 var done = false, typed = 0, typeTimer = null, autoTimer = null;
 
 /* ---------- generated key clicks (no audio file, no network) */
@@ -1653,7 +1669,7 @@ function bindHover(){
 function finish(){
   if (done) return;
   done = true;
-  clearTimeout(typeTimer); clearTimeout(autoTimer);
+  clearTimeout(typeTimer); clearTimeout(autoTimer); clearTimeout(watchdog);
   detach();
   var target = chip ? chip.getBoundingClientRect() : null;
   if (!target || target.width < 4){
@@ -1705,7 +1721,7 @@ function detach(){
 }
 function skip(e){
   if (done) return;
-  if (e && e.type === 'pointerdown' && e.target && e.target.closest && e.target.closest('.intro-bot')) return;
+  if (!started){ initAudio(); startTyping(); return; }
   finish();
 }
 window.addEventListener('pointerdown', skip, true);
@@ -1715,9 +1731,14 @@ window.addEventListener('touchstart', skip, true);
 
 /* ---------- start */
 if (chip) chip.classList.add('dock-hidden');
-initAudio();
-if (reduce){ txt.textContent = WORD; revealBot(); }
-else { typeTimer = setTimeout(typeStep, 260); }
+if (reduce){
+  if (gate) gate.classList.add('off');
+  started = true;
+  txt.textContent = WORD;
+  revealBot();
+} else {
+  setTimeout(function(){ if (!started && !done) startTyping(); }, 8000);
+}
 
 /* ---------------------------------------------------------------
    Depth: perspective on the window, a small tilt that follows the
