@@ -268,7 +268,6 @@ html[data-muted="1"] .snd{opacity:.75}
 <div class="intro" id="intro">
   <div class="intro-stage">
     <div class="intro-line"><span class="pr">&gt;</span><span id="introTxt"></span><i class="cur"></i></div>
-    <div class="intro-gate" id="introGate"><span>click to enter</span><small>sound on</small></div>
     <div class="intro-bot" id="introBot"><img alt="Zyad's agent"></div>
   </div>
 </div>
@@ -1580,14 +1579,13 @@ var srcImg = document.querySelector('.agent-head .avatar img');
 if (botImg && srcImg && srcImg.src) botImg.src = srcImg.src;
 if (window.ZEyes) window.ZEyes.pause();
 var WORD = 'welcome';
-var gate = document.getElementById('introGate');
-var started = false, watchdog = null;
+var replaying = false;
+var started = false, watchdog = null, unlocked = false;
 function startTyping(){
   if (started || done) return;
   started = true;
-  if (gate) gate.classList.add('off');
   watchdog = setTimeout(function(){ if (!done && !bot.classList.contains('in')) finish(); }, 6000);
-  typeTimer = setTimeout(typeStep, 260);
+  typeTimer = setTimeout(typeStep, 220);
 }
 var done = false, typed = 0, typeTimer = null, autoTimer = null;
 
@@ -1643,10 +1641,10 @@ function typeStep(){
   }
   revealBot();
 }
-function revealBot(){
+function revealBot(silent){
   if (done) return;
   bot.classList.add('in');
-  if (window.ZVoice && window.ZVoice.sayHello) window.ZVoice.sayHello();
+  if (!silent && window.ZVoice && window.ZVoice.sayHello) window.ZVoice.sayHello();
   autoTimer = setTimeout(finish, 9000);
 }
 
@@ -1720,9 +1718,32 @@ function detach(){
   window.removeEventListener('touchstart', skip, true);
 }
 var gestureAt = 0;
+function replay(){
+  if (done || replaying) return;
+  replaying = true;
+  typed = 0;
+  txt.textContent = '';
+  var step = function(){
+    if (done) return;
+    if (typed < WORD.length){ txt.textContent = WORD.slice(0, ++typed); click(); setTimeout(step, 110); return; }
+    replaying = false;
+    if (window.ZVoice && window.ZVoice.sayHello) window.ZVoice.sayHello();
+  };
+  step();
+}
 function skip(e){
   if (done) return;
-  if (!started){ gestureAt = Date.now(); initAudio(); startTyping(); return; }
+  if (!unlocked){
+    unlocked = true;
+    gestureAt = Date.now();
+    initAudio();
+    if (reduce){
+      if (window.ZVoice && window.ZVoice.sayHello) window.ZVoice.sayHello();
+      return;
+    }
+    if (typed >= WORD.length) replay();  /* sound arrives with the gesture: say it again */
+    return;
+  }
   if (Date.now() - gestureAt < 700) return;  /* same tap: pointerdown + touchstart + click */
   finish();
 }
@@ -1734,12 +1755,10 @@ window.addEventListener('touchstart', skip, true);
 /* ---------- start */
 if (chip) chip.classList.add('dock-hidden');
 if (reduce){
-  if (gate) gate.classList.add('off');
-  started = true;
   txt.textContent = WORD;
-  revealBot();
+  revealBot(true);
 } else {
-  setTimeout(function(){ if (!started && !done) startTyping(); }, 8000);
+  startTyping();
 }
 
 /* ---------------------------------------------------------------
@@ -1747,36 +1766,62 @@ if (reduce){
    cursor, and the editor's own scroll pushing the layers apart.
    Text is never scaled or blurred; angles stay under a degree.
    --------------------------------------------------------------- */
-if (!reduce && matchMedia('(min-width: 1001px)').matches){
-  var px = 0, py = 0, cx = 0, cy = 0, raf = null;
-  var MAX = 0.9;
+if (!reduce){
+  var wide = matchMedia('(min-width: 1001px)').matches;
+  var px = 0, py = 0, cx = 0, cy = 0, zT = 0, zN = 0, raf = null;
+  var MAX = wide ? 0.9 : 1.8;
   function frame(){
     cx += (px - cx) * 0.08;
     cy += (py - cy) * 0.08;
-    work.style.transform = 'rotateX(' + (cy * MAX).toFixed(3) + 'deg) rotateY(' + (cx * MAX).toFixed(3) + 'deg)';
-    if (Math.abs(px - cx) > 0.001 || Math.abs(py - cy) > 0.001){ raf = requestAnimationFrame(frame); }
+    zN += (zT - zN) * 0.12;
+    work.style.transform = 'translateZ(' + zN.toFixed(2) + 'px) rotateX(' + (cy * MAX).toFixed(3) + 'deg) rotateY(' + (cx * MAX).toFixed(3) + 'deg)';
+    if (Math.abs(px - cx) > 0.001 || Math.abs(py - cy) > 0.001 || Math.abs(zT - zN) > 0.05){ raf = requestAnimationFrame(frame); }
     else { raf = null; }
   }
-  addEventListener('pointermove', function(e){
-    px = (e.clientX / innerWidth - 0.5) * 2;
-    py = (e.clientY / innerHeight - 0.5) * 2;
-    if (!raf) raf = requestAnimationFrame(frame);
+  function kick(){ if (!raf) raf = requestAnimationFrame(frame); }
+  if (wide){
+    addEventListener('pointermove', function(e){
+      px = (e.clientX / innerWidth - 0.5) * 2;
+      py = (e.clientY / innerHeight - 0.5) * 2;
+      kick();
+    }, {passive:true});
+  } else if (window.DeviceOrientationEvent){
+    addEventListener('deviceorientation', function(e){
+      if (e.gamma == null && e.beta == null) return;
+      var g = Math.max(-26, Math.min(26, e.gamma || 0));
+      var b = Math.max(-26, Math.min(26, (e.beta || 0) - 45));
+      px = g / 26; py = b / 26;
+      kick();
+    }, {passive:true});
+  }
+  addEventListener('scroll', function(){
+    var y = window.scrollY || document.documentElement.scrollTop || 0;
+    zT = Math.min(34, y * 0.07);
+    kick();
   }, {passive:true});
 
   var code = document.querySelector('.code');
   var panel = document.getElementById('panel');
   var side = document.querySelector('.sidebar');
-  if (code && panel && side){
-    var lastZ = 0;
+  if (code){
     code.addEventListener('scroll', function(){
-      var z = Math.min(40, code.scrollTop * 0.06);
-      if (Math.abs(z - lastZ) < 0.5) return;
-      lastZ = z;
-      panel.style.transform = 'translateZ(' + (26 + z).toFixed(1) + 'px)';
-      side.style.transform = 'translateZ(' + (-16 - z * 0.35).toFixed(1) + 'px)';
+      zT = Math.min(34, code.scrollTop * 0.07);
+      kick();
     }, {passive:true});
-    panel.style.transform = 'translateZ(26px)';
-    side.style.transform = 'translateZ(-16px)';
+  }
+  if (code && panel && side){
+    if (wide){
+      var lastZ = 0;
+      code.addEventListener('scroll', function(){
+        var z = Math.min(40, code.scrollTop * 0.06);
+        if (Math.abs(z - lastZ) < 0.5) return;
+        lastZ = z;
+        panel.style.transform = 'translateZ(' + (26 + z).toFixed(1) + 'px)';
+        side.style.transform = 'translateZ(' + (-16 - z * 0.35).toFixed(1) + 'px)';
+      }, {passive:true});
+      panel.style.transform = 'translateZ(26px)';
+      side.style.transform = 'translateZ(-16px)';
+    }
   }
 }
 
