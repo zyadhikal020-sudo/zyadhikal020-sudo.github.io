@@ -1931,7 +1931,7 @@ function el(tag,cls,text){ var n=document.createElement(tag); if(cls)n.className
 function scrollLog(){ logEl.scrollTop=logEl.scrollHeight; }
 function mode(m){
   if(window.ZShell) window.ZShell.setMode(m);
-  if(statusEl) statusEl.textContent = m==='thinking' ? 'thinking' : (m==='listening' ? 'listening' : 'ready');
+  if(statusEl) statusEl.textContent = m==='thinking' ? 'thinking' : (m==='speaking' ? 'answering' : (m==='listening' ? 'listening' : 'ready'));
 }
 function setDir(node, l){ if(l==='ar') node.setAttribute('dir','rtl'); else node.removeAttribute('dir'); }
 function addUser(text, l){
@@ -3010,7 +3010,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0847'
+    dbg.textContent = 'build 1205-0850'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
