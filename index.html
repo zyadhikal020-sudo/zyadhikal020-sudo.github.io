@@ -477,6 +477,10 @@ body.light ::selection{background:#cfe3ff}
   .hero h1{font-size:26px}
   .hero .pitch{font-size:13px}
   .view-body{padding:14px 14px 30px}
+  .view-head{flex-wrap:wrap;padding:11px 14px;gap:4px 8px}
+  .view-head h2{font-size:14px;flex:1 1 auto;min-width:0;line-height:1.25}
+  .view-head .type{order:3;flex-basis:100%;font-size:9.5px;letter-spacing:.08em}
+  .view-head .x{margin-left:auto;flex:none;align-self:flex-start}
   .av-log{padding:14px 14px 8px}
   .av-chips{padding:9px 14px}
   .av-form{padding:0 14px 12px}
@@ -2041,7 +2045,8 @@ window.addEventListener('unhandledrejection', function(){ errs++; paintProblems(
 function paintSound(){
   var b=document.getElementById('sbSound'); if(!b) return;
   var muted = !!(window.ZVoice && window.ZVoice.isMuted && window.ZVoice.isMuted());
-  b.textContent = (muted?'🔇':'🔊')+' '+t('sound')+(muted?' off':' on');
+  var short = innerWidth <= 1000;
+  b.textContent = (muted?'🔇':'🔊') + (short ? '' : ' '+t('sound')+(muted?' off':' on'));
   b.classList.toggle('off', muted);
   b.setAttribute('aria-pressed', muted?'false':'true');
 }
@@ -2770,7 +2775,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0818'
+    dbg.textContent = 'build 1205-0821'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
