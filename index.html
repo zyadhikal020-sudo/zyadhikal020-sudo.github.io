@@ -154,6 +154,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .src[dir="rtl"]{text-transform:none;letter-spacing:0;font-size:11px}
 .chips[dir="rtl"]{direction:rtl;justify-content:flex-start}
 .chip[dir="rtl"]{font-size:12px;letter-spacing:0}
+.avatar{animation:floaty 7s ease-in-out infinite}
+.avatar img{animation:breathe 5s ease-in-out infinite;transform-origin:50% 65%}
+.avatar[data-mode="thinking"]{animation:floaty 2.4s ease-in-out infinite}
+.avatar[data-mode="thinking"] img{animation:breathe 1.15s ease-in-out infinite;filter:brightness(1.08)}
+.avatar[data-mode="speaking"]{animation:floaty 1.6s ease-in-out infinite}
+.avatar[data-mode="speaking"] img{animation:breathe .85s ease-in-out infinite}
+.avatar::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:1px solid transparent;pointer-events:none}
+.avatar[data-mode="thinking"]::after{border-color:rgba(111,227,255,.45);animation:ring 1.6s ease-out infinite}
+.avatar[data-mode="speaking"]::after{border-color:rgba(78,201,176,.5);animation:ring 1s ease-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes ring{0%{opacity:.9;transform:scale(.98)}100%{opacity:0;transform:scale(1.18)}}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.avatar,.avatar img,.bot-chip{animation:none !important}}
+.bot-chip{position:fixed;right:26px;bottom:38px;z-index:40;display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border:1px solid #3a3a3a;border-radius:26px;background:rgba(37,37,38,.94);cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.45);animation:floaty 8s ease-in-out infinite}
+.bot-chip .av{width:34px;height:34px;border-radius:50%;overflow:hidden;position:relative;flex:0 0 auto;border:1px solid #4a4a4a}
+.bot-chip .av img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.bot-chip .lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#bdbdbd}
+.bot-chip .dot{width:6px;height:6px;border-radius:50%;background:#4ec9b0;box-shadow:0 0 8px #4ec9b0}
+.bot-chip[data-mode="thinking"] .dot{background:#e2c08d;box-shadow:0 0 8px #e2c08d;animation:pulse 1s ease-in-out infinite}
+.bot-chip[data-mode="speaking"] .dot{background:#7fe4ff;box-shadow:0 0 10px #7fe4ff;animation:pulse .7s ease-in-out infinite}
+.bot-chip:hover{border-color:#5a5a5a}
+@media (max-width:1000px){.bot-chip{display:none}}
+.snd{border:1px solid #3c3c3c;border-radius:4px;background:#2a2a2a;color:#cfcfcf;font-size:11px;line-height:1;padding:4px 6px;cursor:pointer;font-family:inherit}
+.snd:hover{border-color:#5a5a5a;color:#fff}
+.snd.off{color:#8a8a8a}
+html[data-muted="1"] .snd{opacity:.75}
 
 .ask-row{border-top:1px solid #2b2b2b;padding:10px 12px 12px;background:#252526}
 .ask-box{display:flex;align-items:center;gap:8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;padding:8px 10px}
@@ -297,6 +324,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             <div class="agent-meta">
               <p>It searches the 79 facts in these files and answers from those.</p>
               <span class="state" id="state"><i></i><span id="status">ready</span></span>
+            <button class="snd" type="button" aria-pressed="true" aria-label="Sound" title="sound on">&#128266;</button>
             </div>
           </div>
         </div>
@@ -334,6 +362,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     </section>
 
   </div>
+
+  <div class="bot-chip" id="botChip" data-mode="idle" role="button" tabindex="0" aria-label="Talk to the agent"><span class="av"><img alt=""></span><span class="lbl">agent</span><span class="dot"></span></div>
 
   <footer class="statusbar">
     <span class="sb"><svg viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 3-4 3.5-8 4"/></svg> main*</span>
@@ -957,7 +987,143 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 if(!reduce) requestAnimationFrame(loop); else { root.style.setProperty('--blink','1'); }
-window.ZShell={ setMode:function(m){ var a=document.getElementById('avatar'); if(a) a.dataset.mode=m; } };
+window.ZShell={ setMode:function(m){ var a=document.getElementById('avatar'); if(a) a.dataset.mode=m; var c=document.getElementById('botChip'); if(c) c.dataset.mode=m; } };
+var chip=document.getElementById('botChip');
+if(chip){ var ci=chip.querySelector('img'), pa=document.querySelector('.agent-head .avatar img'); if(ci&&pa&&pa.src) ci.src=pa.src; }
+if(chip){ var open=function(){ if(innerWidth<=1000){ var p=document.getElementById('panel'); if(p) p.classList.add('open'); } var q=document.getElementById('q'); if(q) q.focus(); }; chip.addEventListener('click',open); chip.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } }); }
+})();
+</script>
+
+<script>
+/* ---------------------------------------------------------------
+   Voice. The browser's own speech synthesis: no API key, no network.
+   The language follows the answer; the visitor's mute choice sticks.
+   --------------------------------------------------------------- */
+(function(){
+"use strict";
+var KEY = 'zyad.sound';
+var synth = window.speechSynthesis || null;
+var voices = [];
+var muted = false;
+try { muted = localStorage.getItem(KEY) === 'muted'; } catch(e){}
+var current = null;
+var greeted = false;
+var armed = false;
+var anyStarted = false;
+
+function loadVoices(){ if (synth){ try { voices = synth.getVoices() || []; } catch(e){ voices = []; } } }
+loadVoices();
+if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices;
+
+/* best available voice for the language, not just the default */
+function pickVoice(lang){
+  if (!voices.length) loadVoices();
+  var want = lang === 'ar' ? /^ar\b|^ar-/i : /^en\b|^en-/i;
+  var list = voices.filter(function(v){ return want.test(v.lang || ''); });
+  if (!list.length) return null;
+  function score(v){
+    var s = 0, n = (v.name || '').toLowerCase(), l = (v.lang || '').toLowerCase();
+    if (/natural|neural|premium|enhanced|siri/.test(n)) s += 6;
+    if (/google/.test(n)) s += 4;
+    if (/maged|majed|hoda|naayf|tarik|salma|zariyah|amany|laila|zeina|samantha|daniel|karen|serena|moira/.test(n)) s += 3;
+    if (v.localService) s += 1;
+    if (lang === 'ar' && /^ar-(eg|sa|ae)/.test(l)) s += 3;
+    if (lang === 'en' && /^en-(us|gb)/.test(l)) s += 2;
+    return s;
+  }
+  list.sort(function(a, b){ return score(b) - score(a); });
+  return list[0];
+}
+
+function setMode(m){ if (window.ZShell && window.ZShell.setMode) window.ZShell.setMode(m); }
+
+function cancel(){
+  current = null;
+  if (!synth) return;
+  try { synth.cancel(); } catch(e){}
+}
+
+function speak(text, lang){
+  if (!synth || muted || !text) return false;
+  var plain = String(text).replace(/\s+/g, ' ').trim();
+  if (!plain) return false;
+  cancel();
+  var u = new SpeechSynthesisUtterance(plain);
+  var v = pickVoice(lang);
+  if (v){ u.voice = v; u.lang = v.lang; } else { u.lang = lang === 'ar' ? 'ar-EG' : 'en-US'; }
+  u.rate = lang === 'ar' ? 0.97 : 1.03;
+  u.pitch = 1;
+  u.onstart = function(){ anyStarted = true; setMode('speaking'); };
+  u.onend = function(){ if (current === u){ current = null; setMode('idle'); } };
+  u.onerror = function(e){
+    if (current === u){ current = null; setMode('idle'); }
+    if (e && (e.error === 'not-allowed' || e.error === 'NotAllowedError')) armGesture();
+  };
+  current = u;
+  try { synth.speak(u); } catch(e){ current = null; return false; }
+  return true;
+}
+
+/* browsers block speech before a gesture: try now, and if nothing starts,
+   speak the greeting on the first scroll, click, key or touch instead */
+function armGesture(){
+  if (armed) return;
+  armed = true;
+  var go = function(){
+    armed = false;
+    window.removeEventListener('scroll', go, true);
+    window.removeEventListener('click', go, true);
+    window.removeEventListener('keydown', go, true);
+    window.removeEventListener('touchstart', go, true);
+    if (!greeted) greet();
+  };
+  window.addEventListener('scroll', go, true);
+  window.addEventListener('click', go, true);
+  window.addEventListener('keydown', go, true);
+  window.addEventListener('touchstart', go, true);
+}
+
+function greet(){
+  if (greeted || muted) return;
+  greeted = true;
+  var ar = /^ar/i.test(navigator.language || '');
+  speak(ar ? 'أهلًا، أقدر أساعدك إزاي؟' : 'How can I help you?', ar ? 'ar' : 'en');
+  setTimeout(function(){
+    if (!synth) return;
+    if (!anyStarted && !muted){ greeted = false; armGesture(); }
+  }, 1200);
+}
+
+/* the visible toggle is also the mute switch */
+function renderToggle(){
+  var btns = document.querySelectorAll('.snd');
+  for (var i = 0; i < btns.length; i++){
+    var b = btns[i];
+    b.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    b.setAttribute('title', muted ? 'sound off — click to unmute' : 'sound on — click to mute');
+    b.classList.toggle('off', muted);
+    b.textContent = muted ? '🔇' : '🔊';
+  }
+  document.documentElement.setAttribute('data-muted', muted ? '1' : '0');
+}
+function toggle(){
+  muted = !muted;
+  try { localStorage.setItem(KEY, muted ? 'muted' : 'on'); } catch(e){}
+  if (muted){ cancel(); setMode('idle'); }
+  renderToggle();
+  if (!muted && !greeted){ greeted = true; var ar = /^ar/i.test(navigator.language || ''); speak(ar ? 'أهلًا، أقدر أساعدك إزاي؟' : 'How can I help you?', ar ? 'ar' : 'en'); }
+  return muted;
+}
+
+document.addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('.snd') : null;
+  if (b){ e.preventDefault(); toggle(); }
+}, true);
+
+window.ZVoice = { speak: speak, cancel: cancel, greet: greet, toggle: toggle, isMuted: function(){ return muted; }, voiceFor: function(l){ var v = pickVoice(l); return v ? v.name + ' · ' + v.lang : null; }, voices: function(){ return voices.length; } };
+renderToggle();
+if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(greet, 400);
+else window.addEventListener('load', function(){ setTimeout(greet, 400); });
 })();
 </script>
 
@@ -1317,6 +1483,7 @@ function ask(raw){
   lang=detectLang(q);
   var ar=lang==='ar';
   usedChips[q]=1; busy=true; sendBtn.disabled=true; mode('thinking');
+  if(window.ZVoice) window.ZVoice.cancel();
   addUser(q, lang); input.value='';
   var a=answerFor(q, lang);
   var body=addAgent();
@@ -1332,6 +1499,7 @@ function ask(raw){
       if(a.ok && a.src){ var s=el('div','src'); setDir(s, lang); s.innerHTML=(ar?'من ':'from ')+'<b>'+a.src+'</b>'; body.appendChild(s); }
       var f=pickFollowup(lang);
       if(f){ var c=el('div','chips'); setDir(c, lang); var b=el('button','chip',f); b.type='button'; b.onclick=function(){ ask(f); }; c.appendChild(b); body.appendChild(c); }
+      if(window.ZVoice) window.ZVoice.speak(a.text, lang);
       busy=false; sendBtn.disabled=false; mode('idle'); scrollLog();
       if(innerWidth>1000) input.focus();
     });
