@@ -552,6 +552,11 @@ body.light ::selection{background:#cfe3ff}
 .file{transition:background .16s ease,color .16s ease}
 .ln.proj-line{transition:background .18s ease}
 
+/* thumb-sized command button where a keyboard hint would be useless */
+.linkish{display:inline-flex;align-items:center;min-height:36px;padding:8px 14px;border:1px solid #3c3c3c;border-radius:5px;background:#262626;color:#c9c9c9;font:inherit;font-size:12px;transition:background .16s ease,border-color .16s ease,transform .12s ease}
+.linkish:active{transform:scale(.98);background:#2f2f2f}
+body.light .linkish{background:#f6f8fa;border-color:#d0d7de;color:#3b4450}
+
 /* the agent chip breathes so the corner never looks frozen */
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .bot-chip{animation:floaty 5.5s ease-in-out infinite}
@@ -2015,6 +2020,21 @@ function applyLang(){
 function setLang(l){
   LANG=l; try{ localStorage.setItem('zh-lang', l); }catch(e){}
   applyLang();
+  paintHint();
+}
+
+/* the keyboard hint means nothing on a phone: give the thumb a button instead */
+var coarse = (matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window)) && innerWidth <= 1000;
+function paintHint(){
+  var hint=document.querySelector('.hero .hint');
+  if(!hint) return;
+  if(!coarse){ hint.innerHTML = t('hint'); return; }
+  hint.innerHTML='';
+  var b=document.createElement('button');
+  b.className='linkish'; b.type='button';
+  b.textContent = (LANG==='ar') ? 'افتح الأوامر' : 'Open commands';
+  b.addEventListener('click', function(){ openPalette(); });
+  hint.appendChild(b);
 }
 
 /* ================= theme ================= */
@@ -2459,6 +2479,7 @@ addEventListener('keydown', function(e){
 
 /* ================= boot ================= */
 applyLang();
+paintHint();
 buildTabs();
 paintTabs();
 })();
@@ -2775,7 +2796,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0821'
+    dbg.textContent = 'build 1205-0823'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
