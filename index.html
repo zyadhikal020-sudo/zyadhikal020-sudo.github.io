@@ -228,6 +228,7 @@ html[data-muted="1"] .snd{opacity:.75}
   .panel{position:fixed;left:0;right:0;bottom:24px;height:74dvh;z-index:50;border-left:0;border-top:1px solid #3c3c3c;border-radius:12px 12px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.6);transform:translateY(calc(100% - 54px));transition:transform .28s cubic-bezier(.4,0,.2,1);display:block;overflow:hidden}
   .panel.open{transform:translateY(0)}
   .panel-body{height:calc(100% - 54px)}
+  .panel:not(.open) .panel-body{visibility:hidden;opacity:0;pointer-events:none}
   .panel.open .sheet-handle .t{display:none}
   .panel.open .sheet-handle{height:46px}
   .panel.open .sheet-handle .grab{display:block}
@@ -1655,6 +1656,10 @@ function finish(){
   clearTimeout(typeTimer); clearTimeout(autoTimer);
   detach();
   var target = chip ? chip.getBoundingClientRect() : null;
+  if (!target || target.width < 4){
+    var grab = document.querySelector('.sheet-handle .avatar');
+    target = grab ? grab.getBoundingClientRect() : null;
+  }
   var from = bot.getBoundingClientRect();
   if (reduce || !target || !from.width){
     intro.classList.add('gone');
