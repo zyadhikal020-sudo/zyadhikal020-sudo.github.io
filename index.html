@@ -989,7 +989,9 @@ function loop(now){
 if(!reduce) requestAnimationFrame(loop); else { root.style.setProperty('--blink','1'); }
 window.ZShell={ setMode:function(m){ var a=document.getElementById('avatar'); if(a) a.dataset.mode=m; var c=document.getElementById('botChip'); if(c) c.dataset.mode=m; } };
 var chip=document.getElementById('botChip');
-if(chip){ var ci=chip.querySelector('img'), pa=document.querySelector('.agent-head .avatar img'); if(ci&&pa&&pa.src) ci.src=pa.src; }
+if(chip){ var ci=chip.querySelector('img'), pa=document.querySelector('.agent-head .avatar img'); if(ci&&pa&&pa.src) ci.src=pa.src;
+  var place=function(){ var pn=document.getElementById('panel'); var w=(pn&&innerWidth>1000)?pn.getBoundingClientRect().width:0; chip.style.right=(w+18)+'px'; };
+  place(); addEventListener('resize',place); }
 if(chip){ var open=function(){ if(innerWidth<=1000){ var p=document.getElementById('panel'); if(p) p.classList.add('open'); } var q=document.getElementById('q'); if(q) q.focus(); }; chip.addEventListener('click',open); chip.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } }); }
 })();
 </script>
