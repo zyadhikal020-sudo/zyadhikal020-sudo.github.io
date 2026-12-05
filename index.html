@@ -502,7 +502,7 @@ body.light ::selection{background:#cfe3ff}
     <div class="dots"><i></i><i></i><i></i></div>
     <nav class="menu"><span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span></nav>
     <div class="tb-title">zyad-hikal &nbsp;—&nbsp; <b>portfolio</b></div>
-    <div class="tb-right"><span class="live"><i></i>agent online</span><span class="hide-s">no api key</span></div>
+    <div class="tb-right"><span class="live"><i></i>agent online</span><span class="hide-s">79 facts · 0 network calls</span></div>
   </header>
 
   <div class="work" id="work">
@@ -674,6 +674,7 @@ body.light ::selection{background:#cfe3ff}
     <span class="sb agent"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><circle cx="9.5" cy="13" r="1.2"/><circle cx="14.5" cy="13" r="1.2"/></svg> Agent: online</span>
     <span class="sb right hide-s">Ln <b id="ln">1</b>, Col <b id="col">1</b></span>
     <span class="sb right hide-s" id="sbLang">Markdown</span>
+    <button class="sb right" id="sbLangBtn" type="button" title="Language">EN</button>
     <button class="sb right" id="sbClock" type="button" title="Cairo time">--:--:--</button>
     <button class="sb right" id="sbTheme" type="button" title="Theme">Dark</button>
     <button class="sb right" id="sbSound" type="button" title="Sound">sound</button>
@@ -825,15 +826,15 @@ const FACTS = [
   {en:"It does the market research, the business model, and a plan per department, then acts as a consultant you can keep asking.", ar:"بيعمل بحث السوق، والموديل التجاري، وخطة لكل قسم، وبعدها يفضل مستشار تقدر تسأله."}
  ]},
 
-{id:"projects", src:"cv.pdf · projects", tags:["projects","built","portfolio","work","github","مشاريع","اعمال","شغل","جيت هاب","عمل","بنى"],
- q:["what projects has he built","show me his work","what has he made","عنده مشاريع ايه","وريني شغله","عمل ايه"],
+{id:"projects", src:"cv.pdf · projects", tags:["projects","built","portfolio","work","github","rag","agents","agentic","langgraph","mcp","crewai","مشاريع","اعمال","شغل","جيت هاب","عمل","بنى"],
+ q:["what projects has he built","show me his work","what has he made","show me his best project","what is his best project","best project","which project should i look at","what did he build with crewai","عنده مشاريع ايه","وريني شغله","عمل ايه","وريني أحسن مشروع","ايه أحسن مشروع"],
  a:[
   {en:"Two he'd show you first: Verdant Vision, the plant classifier with a full app around it, and the Multi-Agent Business Assistant in CrewAI.", ar:"اتنين يحب يوريهم الأول: Verdant Vision، مصنّف النباتات بتطبيق كامل حواليه، والـ Multi-Agent Business Assistant بـ CrewAI."},
   {en:"Both are on GitHub at github.com/zyadhikal020-sudo.", ar:"الاتنين على GitHub على github.com/zyadhikal020-sudo."}
  ]},
 
-{id:"skills", src:"cv.pdf · skills", tags:["skills","stack","tools","technologies","know","use","مهارات","ادوات","تكنولوجي","بيعرف","بيستخدم"],
- q:["what are his skills","what tools does he use","what is his stack","مهاراته ايه","بيستخدم ادوات ايه","الستاك"],
+{id:"skills", src:"cv.pdf · skills", tags:["skills","stack","tools","technologies","know","use","rag","agents","agentic","langgraph","mcp","crewai","مهارات","ادوات","تكنولوجي","بيعرف","بيستخدم"],
+ q:["what are his skills","what tools does he use","what is his stack","does he know langchain","does he know rag","what does he know about rag","مهاراته ايه","بيستخدم ادوات ايه","الستاك"],
  a:[
   {en:"Python, C++ and JavaScript, with TensorFlow, Keras, scikit-learn and OpenCV for models.", ar:"Python و C++ و JavaScript، و TensorFlow و Keras و scikit-learn و OpenCV للموديلات."},
   {en:"For agents: CrewAI, LangChain, LangGraph, LangSmith and RAG.", ar:"للوكلاء: CrewAI و LangChain و LangGraph و LangSmith و RAG."},
@@ -848,7 +849,7 @@ const FACTS = [
  ]},
 
 {id:"agentic", src:"cv.pdf · skills", tags:["agentic","agents","langgraph","langchain","rag","multi-agent","اوتوميشن","اجنت","وكلاء","اتوميشن"],
- q:["what does he know about agents","what agentic tools does he use","does he know langgraph","بيعرف ايه عن الوكلاء","ادوات الاجنت"],
+ q:["what does he know about agents","what agentic tools does he use","does he know langgraph","does he know mcp","does he have rag experience","does he have experience with rag","has he worked with rag","does he know rag","has he built rag systems","does he build agents","what does he use for agents","بيعرف ايه عن الوكلاء","ادوات الاجنت","هل عنده خبرة في rag","بيستخدم ايه للوكلاء"],
  a:[
   {en:"CrewAI, LangChain, LangGraph and LangSmith, plus RAG pipelines and MCP.", ar:"CrewAI و LangChain و LangGraph و LangSmith، وكمان RAG pipelines و MCP."},
   {en:"He's been building multi-agent systems since the Orange Digital Center training and hasn't stopped.", ar:"بيبني أنظمة multi-agent من تدريب Orange Digital Center ومكمل."}
@@ -1907,8 +1908,8 @@ var T={
 function t(k){ return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
 
 var CHIPS={
-  en:['What is Verdant Vision?','Does he know LangChain?','Is he available?','Download his CV','What did he do at FlyRank?','How do I contact him?'],
-  ar:['وريني أحسن مشروع','هل عنده خبرة في RAG؟','هل هو متاح؟','نزّل السيرة الذاتية','عمل ايه في FlyRank؟','إيميله ايه؟']
+  en:['Does he have RAG experience?','Show me his best project','Is he available?','Download his CV','What did he do at FlyRank?','How do I contact him?'],
+  ar:['هل عنده خبرة في RAG؟','وريني أحسن مشروع','هل هو متاح؟','نزّل السيرة الذاتية','عمل ايه في FlyRank؟','إيميله ايه؟']
 };
 
 function applyLang(){
@@ -1918,6 +1919,7 @@ function applyLang(){
     var k=n.getAttribute('data-i18n');
     if(t(k)) n.innerHTML = t(k);
   });
+  var lb=document.getElementById('sbLangBtn'); if(lb){ lb.textContent = LANG==='ar' ? 'AR' : 'EN'; }
   var inp=document.getElementById('avInput'); if(inp) inp.placeholder=t('ph');
   var pal=document.getElementById('palIn'); if(pal) pal.placeholder=t('palPh');
   var sub=document.getElementById('avSub'); if(sub) sub.textContent=t('agentSub');
@@ -1962,6 +1964,8 @@ function paintSound(){
   b.classList.toggle('off', muted);
   b.setAttribute('aria-pressed', muted?'false':'true');
 }
+var sbLangBtn=document.getElementById('sbLangBtn');
+if(sbLangBtn) sbLangBtn.addEventListener('click', function(){ setLang(LANG==='ar'?'en':'ar'); });
 var sbTheme=document.getElementById('sbTheme');
 if(sbTheme) sbTheme.addEventListener('click', function(){ setTheme(THEME==='light'?'dark':'light'); buildPaletteItems(); });
 var sbSound=document.getElementById('sbSound');
@@ -2672,7 +2676,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0809'
+    dbg.textContent = 'build 1205-0813'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
