@@ -1951,34 +1951,53 @@ collect();
 function scroller(){ return (codeEl.scrollHeight > codeEl.clientHeight + 4) ? codeEl : window; }
 var sc = scroller();
 
-var frame = null, lastY = -1;
+var frame = null, lastY = -1, budget = -1, base = 0;
+
+/* the first screen is already typed when the page opens */
+function seed(){
+  var box = codeEl.getBoundingClientRect();
+  var sum = 0;
+  items.forEach(function(it){
+    var r = it.el.getBoundingClientRect();
+    if (r.top < box.top + box.height) sum += it.tok.chars;
+  });
+  base = sum;
+  if (budget < 0) budget = base;
+}
+seed();
+
 function clickSound(n){
   if (window.ZIntro && window.ZIntro.click){
     for (var i = 0; i < n; i++) window.ZIntro.click();
   }
 }
 
+/* one frontier, always: characters are handed out strictly in document order,
+   so a half-typed line can never sit above finished text. */
 function paint(){
   frame = null;
-  var box = codeEl.getBoundingClientRect();
-  var trigger = box.top + box.height * 0.72;   /* a line starts typing when it reaches 72% down the pane */
-  var revealed = 0;
+  var y = (sc === window) ? (window.scrollY || 0) : sc.scrollTop;
+  var max = (sc === window)
+    ? (document.documentElement.scrollHeight - window.innerHeight)
+    : (sc.scrollHeight - sc.clientHeight);
+  var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 1;
+  var total = 0;
+  items.forEach(function(it){ total += it.tok.chars; });
+  var target = Math.round(base + (total - base) * p);
+  if (target > budget) budget = target;
+
+  var left = budget, revealed = 0;
   for (var i = 0; i < items.length; i++){
     var it = items[i];
-    if (it.done) continue;
-    var r = it.el.getBoundingClientRect();
-    if (r.top > trigger) continue;            /* still below the typing line */
-    /* how far the line has travelled past the trigger: full line types
-       over roughly 90px of travel, so a slow drag types slowly */
-    var p = (trigger - r.top) / 90;
-    if (p >= 1){ it.shown = it.tok.chars; it.done = true; }
-    else { it.shown = Math.max(it.shown, Math.floor(it.tok.chars * p)); }
-    if (it.shown > 0){
-      it.el.innerHTML = sliceHtml(it.tok, it.shown);
-      revealed++;
+    var want = Math.min(it.tok.chars, Math.max(0, left));
+    left -= want;
+    if (want !== it.shown){
+      if (want > it.shown) revealed += (want - it.shown);
+      it.shown = want;
+      it.el.innerHTML = want > 0 ? sliceHtml(it.tok, want) : '';
     }
   }
-  if (revealed) clickSound(Math.min(3, revealed));   /* capped so a fast flick is not a machine gun */
+  if (revealed) clickSound(Math.min(3, revealed));
 }
 
 function onScroll(){
@@ -1998,6 +2017,16 @@ onScroll();
 
 window.ZScrollType = {
   repaint: function(){ collect(); lastY = -1; onScroll(); },
+  lines: function(){ return items.map(function(it){ return it.shown; }); },
+  frontierOk: function(){
+    var partial = false;
+    for (var i = 0; i < items.length; i++){
+      var it = items[i];
+      if (it.shown > 0 && it.shown < it.tok.chars) partial = true;
+      else if (it.shown >= it.tok.chars && it.tok.chars > 0 && partial) return false;
+    }
+    return true;
+  },
   stats: function(){
     var typed = 0, total = 0;
     items.forEach(function(it){ typed += it.shown; total += it.tok.chars; });
