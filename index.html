@@ -1597,6 +1597,7 @@ function initAudio(){
   var AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try { actx = new AC(); } catch(e){ actx = null; return; }
+  window.__acState = function(){ try { return actx ? actx.state : 'none'; } catch(e){ return 'none'; } };
   if (actx.state === 'running'){ soundOn = true; return; }
   try { actx.resume(); } catch(e){}
   soundOn = actx.state === 'running';
@@ -1841,6 +1842,27 @@ if (!reduce){
       side.style.transform = 'translateZ(-16px)';
     }
   }
+}
+
+
+/* ---------- ?debug=1: the page reports what it thinks it is doing */
+if (/[?&]debug=1/.test(location.search)){
+  var dbg = document.createElement('div');
+  dbg.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99999;font:11px/1.5 ui-monospace,monospace;color:#e8e8e8;background:rgba(0,0,0,.86);border:1px solid #4a4a4a;border-radius:6px;padding:8px 10px;max-width:90vw;white-space:pre-wrap;pointer-events:none';
+  document.body.appendChild(dbg);
+  var ua = navigator.userAgent || '';
+  var wv = /wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(ua) ? 'in-app webview' : 'browser';
+  setInterval(function(){
+    var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
+    var ac = window.__acState ? window.__acState() : 'not created yet';
+    dbg.textContent = 'build 1205-0755'
+      + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
+      + '   word: ' + typed + '/' + WORD.length
+      + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
+      + '\nscroll typing: ' + st.typed + '/' + st.total + ' chars'
+      + '\nreduce-motion: ' + matchMedia('(prefers-reduced-motion: reduce)').matches
+      + '\ntouch: ' + ('ontouchstart' in window) + '   ' + wv;
+  }, 400);
 }
 
 window.ZIntro = { skip: finish, typed: function(){ return typed; }, click: click };
