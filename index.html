@@ -487,6 +487,87 @@ body.light ::selection{background:#cfe3ff}
   .btn,.folder .chev-f,.side-head .chev-f{transition:none}
 }
 </style>
+<style>
+/* ============================================================
+   Motion layer. Transform and opacity only, no filters, no
+   layout reads. Everything here is either a one-shot entrance or
+   a transition on a control the visitor is touching.
+   ============================================================ */
+
+/* hero: staggered entrance once the welcome clears */
+@keyframes heroIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.hero.stage>*{opacity:0}
+.hero.stage.in>*{animation:heroIn .62s cubic-bezier(.2,.8,.2,1) both}
+.hero.stage.in>*:nth-child(1){animation-delay:.02s}
+.hero.stage.in>*:nth-child(2){animation-delay:.10s}
+.hero.stage.in>*:nth-child(3){animation-delay:.17s}
+.hero.stage.in>*:nth-child(4){animation-delay:.24s}
+.hero.stage.in>*:nth-child(5){animation-delay:.31s}
+.hero.stage.in>*:nth-child(6){animation-delay:.38s}
+.hero.stage.in>*:nth-child(7){animation-delay:.45s}
+
+/* answers and cards rise as they land */
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.msg{animation:riseIn .3s ease both}
+.card{animation:riseIn .36s cubic-bezier(.2,.8,.2,1) both}
+
+/* the command palette pops */
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.palette.on .pal-box{animation:popIn .17s ease-out both}
+
+/* project and agent tabs slide in, the screenshot settles into place */
+@keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+.view.on{animation:viewIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes shotIn{from{opacity:0;transform:perspective(1000px) rotateX(8deg) translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.view.on .pv-shot{animation:shotIn .55s cubic-bezier(.2,.8,.2,1) both}
+.view.on .metric{animation:riseIn .4s ease both}
+.view.on .metric:nth-child(1){animation-delay:.06s}
+.view.on .metric:nth-child(2){animation-delay:.12s}
+.view.on .metric:nth-child(3){animation-delay:.18s}
+.view.on .metric:nth-child(4){animation-delay:.24s}
+.view.on .tags{animation:riseIn .45s ease both;animation-delay:.1s}
+
+/* switching files gives the pane a short camera move */
+@keyframes dive{0%{transform:translateZ(0)}38%{transform:translateZ(-26px)}100%{transform:translateZ(0)}}
+.code.dive{animation:dive .38s cubic-bezier(.3,.7,.3,1) both}
+
+/* controls that answer the finger */
+.tab{transition:background .18s ease,color .18s ease,transform .12s ease}
+.tab:active{transform:translateY(1px)}
+.tab.on::after{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:var(--accent);transform-origin:left;animation:tabLine .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tabLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.chip{transition:border-color .18s ease,color .18s ease,background .18s ease,transform .12s ease}
+.chip:hover{border-color:#5a5a5a}
+.chip:active{transform:scale(.965)}
+.btn{transition:background .16s ease,border-color .16s ease,transform .14s ease,box-shadow .16s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.99)}
+.act{transition:transform .16s ease,color .16s ease,background .16s ease}
+.act:hover{transform:translateY(-1px)}
+.pal-item{transition:background .14s ease,color .14s ease}
+.file{transition:background .16s ease,color .16s ease}
+.ln.proj-line{transition:background .18s ease}
+
+/* the agent chip breathes so the corner never looks frozen */
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.bot-chip{animation:floaty 5.5s ease-in-out infinite}
+
+/* the project screenshot leans with the pointer */
+.pv-shot{transition:transform .18s ease-out;will-change:transform}
+.view-body{scroll-behavior:smooth}
+
+/* theme change cross-fades instead of snapping */
+body,.titlebar,.sidebar,.activity,.tabs,.tab,.panel,.statusbar,.code,.crumbs,.agent-head,.ask-box,.chip,.card,.metric,.tag,.btn,.view,.pal-box,.pal-in{transition:background-color .26s ease,color .26s ease,border-color .26s ease}
+
+@media (prefers-reduced-motion: reduce){
+  .hero.stage>*{opacity:1}
+  .bot-chip{animation:none}
+  .hero.stage.in>*,.msg,.card,.view.on,.view.on .pv-shot,.view.on .metric,.view.on .tags,.code.dive,.palette.on .pal-box{animation:none}
+}
+@media (max-width:1000px){
+  .btn:hover,.act:hover{transform:none}
+}
+</style>
 </head>
 
 <body>
@@ -2413,11 +2494,24 @@ var done = false, typed = 0, typeTimer = null, autoTimer = null;
 /* ---------- generated key clicks (no audio file, no network) */
 var actx = null, soundOn = false, resuming = null;
 function audioAllowed(){ return !(window.ZVoice && window.ZVoice.isMuted && window.ZVoice.isMuted()); }
-function ensureRunning(){
+function ensureRunning(tries){
   if (!actx) return Promise.resolve(false);
+  tries = tries || 0;
   var p = null;
   try { p = actx.resume(); } catch(e){ p = null; }
-  var done = function(){ soundOn = (actx && actx.state === 'running'); return soundOn; };
+  var done = function(){
+    soundOn = (actx && actx.state === 'running');
+    /* Chrome sometimes leaves a fresh context suspended for a beat after the
+       gesture that created it. User activation lasts a few seconds, so a short
+       retry inside that window is still a real gesture as far as the browser
+       is concerned. */
+    if (!soundOn && tries < 5){
+      return new Promise(function(res){
+        setTimeout(function(){ res(ensureRunning(tries + 1)); }, 120);
+      });
+    }
+    return soundOn;
+  };
   resuming = (p && typeof p.then === 'function') ? p.then(done, done) : Promise.resolve(done());
   return resuming;
 }
@@ -2609,7 +2703,7 @@ startTyping();
 if (!reduce){
   var wide = matchMedia('(min-width: 1001px)').matches;
   var px = 0, py = 0, cx = 0, cy = 0, zT = 0, zN = 0, raf = null;
-  var MAX = wide ? 0.9 : 1.8;
+  var MAX = wide ? 1.5 : 2.4;
   function frame(){
     cx += (px - cx) * 0.08;
     cy += (py - cy) * 0.08;
@@ -2636,7 +2730,7 @@ if (!reduce){
   }
   addEventListener('scroll', function(){
     var y = window.scrollY || document.documentElement.scrollTop || 0;
-    zT = Math.min(34, y * 0.07);
+    zT = Math.min(46, y * 0.09);
     kick();
   }, {passive:true});
 
@@ -2645,7 +2739,7 @@ if (!reduce){
   var side = document.querySelector('.sidebar');
   if (code){
     code.addEventListener('scroll', function(){
-      zT = Math.min(34, code.scrollTop * 0.07);
+      zT = Math.min(46, code.scrollTop * 0.09);
       kick();
     }, {passive:true});
   }
@@ -2676,7 +2770,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0813'
+    dbg.textContent = 'build 1205-0818'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
@@ -2911,6 +3005,100 @@ window.ZScrollType = {
     return {lines: items.length, typed: typed, total: total};
   }
 };
+})();
+</script>
+
+<script>
+/* ---------------------------------------------------------------
+   Motion. Three jobs:
+     1. stage the hero so it arrives instead of just appearing
+     2. give the pane a short camera move when you switch files
+     3. let the project screenshot lean with the pointer, and drift
+        a little as the project tab scrolls on a phone
+   Everything is transform or opacity. No filters, no layout reads
+   inside an animation frame.
+   --------------------------------------------------------------- */
+(function(){
+"use strict";
+var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- hero entrance ---------- */
+var hero = document.getElementById('hero');
+if (hero && !reduce){
+  hero.classList.add('stage');
+  var shown = false;
+  function reveal(){
+    if (shown) return; shown = true;
+    hero.classList.add('in');
+  }
+  var intro = document.getElementById('intro');
+  if (!intro){ reveal(); }
+  else {
+    var poll = setInterval(function(){
+      var el = document.getElementById('intro');
+      if (!el || el.classList.contains('gone') || getComputedStyle(el).opacity === '0'){
+        clearInterval(poll); reveal();
+      }
+    }, 140);
+    setTimeout(function(){ clearInterval(poll); reveal(); }, 6000);
+  }
+}
+
+/* ---------- a short camera move when the file changes ---------- */
+var codeEl = document.getElementById('code');
+function dive(){
+  if (!codeEl || reduce) return;
+  codeEl.classList.remove('dive');
+  void codeEl.offsetWidth;      /* one read, once per click, never per frame */
+  codeEl.classList.add('dive');
+  setTimeout(function(){ codeEl.classList.remove('dive'); }, 420);
+}
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('.tab') || t.closest('#files .file') || t.closest('#outline .file') ||
+      t.closest('.pal-item') || t.closest('.crumbs') || t.closest('.pv-links button')) dive();
+}, true);
+
+/* ---------- the project screenshot: lean, and drift ---------- */
+var shot = document.getElementById('pvShot');
+var view = document.getElementById('projView');
+if (shot && view && !reduce){
+  var wide = matchMedia('(min-width: 1001px)').matches;
+  if (wide){
+    var rx = 0, ry = 0, tx = 0, ty = 0, raf = null;
+    function frame(){
+      rx += (tx - rx) * 0.18;
+      ry += (ty - ry) * 0.18;
+      shot.style.transform = 'perspective(1100px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+      if (Math.abs(tx - rx) > 0.02 || Math.abs(ty - ry) > 0.02){ raf = requestAnimationFrame(frame); }
+      else { raf = null; }
+    }
+    function kick(){ if (!raf) raf = requestAnimationFrame(frame); }
+    view.addEventListener('pointermove', function(e){
+      if (!view.classList.contains('on')) return;
+      var r = shot.getBoundingClientRect();
+      var px = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      var py = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      tx = Math.max(-1, Math.min(1, -py)) * 4;
+      ty = Math.max(-1, Math.min(1, px)) * 5;
+      kick();
+    }, {passive:true});
+    view.addEventListener('pointerleave', function(){ tx = 0; ty = 0; kick(); }, {passive:true});
+  } else {
+    var body = view.querySelector('.view-body');
+    if (body){
+      var last = -1;
+      body.addEventListener('scroll', function(){
+        if (!view.classList.contains('on')) return;
+        var y = body.scrollTop;
+        if (Math.abs(y - last) < 2) return;
+        last = y;
+        shot.style.transform = 'translateY(' + Math.min(34, y * 0.07).toFixed(1) + 'px)';
+      }, {passive:true});
+    }
+  }
+}
 })();
 </script>
 
