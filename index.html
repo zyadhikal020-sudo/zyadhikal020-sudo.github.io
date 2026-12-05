@@ -1567,7 +1567,7 @@ greet();
 (function(){
 "use strict";
 try {
-var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var reduce = false;  /* motion preference no longer disables the intro */
 var intro = document.getElementById('intro');
 if (!intro){ return; }
 var txt = document.getElementById('introTxt');
@@ -1628,6 +1628,7 @@ function makeNoise(){
 }
 function click(){
   if (!soundOn || !actx || !audioAllowed()) return;
+  try {
   if (!noiseBuf) makeNoise();
   var t = actx.currentTime;
   /* body: a warm low thock, sine dropping in pitch, quick decay */
@@ -1653,6 +1654,7 @@ function click(){
     src.connect(bp); bp.connect(ng); ng.connect(actx.destination);
     src.start(t);
   }
+  } catch (e) {}
 }
 
 /* ---------- typing */
@@ -1661,7 +1663,7 @@ function typeStep(){
   if (typed < WORD.length){
     txt.textContent = WORD.slice(0, ++typed);
     click();
-    typeTimer = setTimeout(typeStep, reduce ? 0 : 270);
+    typeTimer = setTimeout(typeStep, 270);
     return;
   }
   revealBot();
@@ -1762,10 +1764,6 @@ function skip(e){
     unlocked = true;
     gestureAt = Date.now();
     initAudio();
-    if (reduce){
-      if (window.ZVoice && window.ZVoice.sayHello) window.ZVoice.sayHello();
-      return;
-    }
     if (typed >= WORD.length) replay();  /* sound arrives with the gesture: say it again */
     return;
   }
@@ -1779,12 +1777,7 @@ window.addEventListener('touchstart', skip, true);
 
 /* ---------- start */
 if (chip) chip.classList.add('dock-hidden');
-if (reduce){
-  txt.textContent = WORD;
-  revealBot(true);
-} else {
-  startTyping();
-}
+startTyping();
 
 /* ---------------------------------------------------------------
    Depth: perspective on the window, a small tilt that follows the
@@ -1883,8 +1876,7 @@ window.ZIntro = { skip: finish, typed: function(){ return typed; }, click: click
 "use strict";
 var codeEl = document.getElementById('code');
 if (!codeEl) return;
-var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (reduce) return;                    /* reduced motion: everything renders as it is */
+/* runs regardless of the OS motion preference */
 
 /* --- which lines type. Code blocks and headings earn their keep;
        prose paragraphs stay put so the page is readable at a glance. */
