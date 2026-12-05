@@ -1615,19 +1615,44 @@ function initAudio(){
     window.addEventListener('wheel', arm, true);
   }
 }
+var noiseBuf = null;
+function makeNoise(){
+  if (noiseBuf || !actx) return;
+  var len = Math.floor(actx.sampleRate * 0.02);
+  noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+  var d = noiseBuf.getChannelData(0);
+  for (var i = 0; i < len; i++){
+    var env = Math.pow(1 - i / len, 2.4);
+    d[i] = (Math.random() * 2 - 1) * env;
+  }
+}
 function click(){
   if (!soundOn || !actx || !audioAllowed()) return;
+  if (!noiseBuf) makeNoise();
   var t = actx.currentTime;
-  var o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
-  o.type = 'square';
-  o.frequency.setValueAtTime(1500 + Math.random() * 700, t);
-  o.frequency.exponentialRampToValueAtTime(700 + Math.random() * 300, t + 0.03);
-  f.type = 'highpass'; f.frequency.value = 600;
+  /* body: a warm low thock, sine dropping in pitch, quick decay */
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine';
+  var f0 = 150 + Math.random() * 45;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + 0.055);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.045, t + 0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
-  o.connect(f); f.connect(g); g.connect(actx.destination);
-  o.start(t); o.stop(t + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.030 + Math.random() * 0.014, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.072);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + 0.085);
+  /* transient: a very short band of noise, the plastic-on-plastic tick */
+  if (noiseBuf){
+    var src = actx.createBufferSource(); src.buffer = noiseBuf;
+    var bp = actx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1650 + Math.random() * 950;
+    bp.Q.value = 1.0 + Math.random() * 0.5;
+    var ng = actx.createGain();
+    ng.gain.value = 0.040 + Math.random() * 0.018;
+    src.connect(bp); bp.connect(ng); ng.connect(actx.destination);
+    src.start(t);
+  }
 }
 
 /* ---------- typing */
