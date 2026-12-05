@@ -1590,32 +1590,29 @@ function startTyping(){
 var done = false, typed = 0, typeTimer = null, autoTimer = null;
 
 /* ---------- generated key clicks (no audio file, no network) */
-var actx = null, soundOn = false;
+var actx = null, soundOn = false, resuming = null;
 function audioAllowed(){ return !(window.ZVoice && window.ZVoice.isMuted && window.ZVoice.isMuted()); }
+function ensureRunning(){
+  if (!actx) return Promise.resolve(false);
+  var p = null;
+  try { p = actx.resume(); } catch(e){ p = null; }
+  var done = function(){ soundOn = (actx && actx.state === 'running'); return soundOn; };
+  resuming = (p && typeof p.then === 'function') ? p.then(done, done) : Promise.resolve(done());
+  return resuming;
+}
 function initAudio(){
-  if (reduce || actx) return;
+  if (actx) { ensureRunning(); return; }
   var AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try { actx = new AC(); } catch(e){ actx = null; return; }
   window.__acState = function(){ try { return actx ? actx.state : 'none'; } catch(e){ return 'none'; } };
-  if (actx.state === 'running'){ soundOn = true; return; }
-  try { actx.resume(); } catch(e){}
-  soundOn = actx.state === 'running';
-  if (!soundOn){
-    var arm = function(){
-      window.removeEventListener('pointerdown', arm, true);
-      window.removeEventListener('keydown', arm, true);
-      window.removeEventListener('touchstart', arm, true);
-      window.removeEventListener('wheel', arm, true);
-      try { actx.resume(); } catch(e){}
-      soundOn = actx.state === 'running';
-    };
-    window.addEventListener('pointerdown', arm, true);
-    window.addEventListener('keydown', arm, true);
-    window.addEventListener('touchstart', arm, true);
-    window.addEventListener('wheel', arm, true);
-  }
+  ensureRunning();
 }
+/* a context can suspend itself again after backgrounding: keep pulling it back */
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) ensureRunning(); });
+window.addEventListener('focus', function(){ ensureRunning(); });
+window.addEventListener('scroll', function(){ if (actx && actx.state !== 'running') ensureRunning(); }, {passive:true});
+
 var noiseBuf = null;
 function makeNoise(){
   if (noiseBuf || !actx) return;
@@ -1628,7 +1625,8 @@ function makeNoise(){
   }
 }
 function click(){
-  if (!soundOn || !actx || !audioAllowed()) return;
+  if (!actx || !audioAllowed()) return;
+  if (actx.state !== 'running'){ ensureRunning(); return; }
   try {
   if (!noiseBuf) makeNoise();
   var t = actx.currentTime;
@@ -1765,7 +1763,9 @@ function skip(e){
     unlocked = true;
     gestureAt = Date.now();
     initAudio();
-    if (typed >= WORD.length) replay();  /* sound arrives with the gesture: say it again */
+    ensureRunning().then(function(ok){
+      if (ok && typed >= WORD.length && !done) replay();   /* only once the context is really running */
+    });
     return;
   }
   if (Date.now() - gestureAt < 700) return;  /* same tap: pointerdown + touchstart + click */
@@ -1855,7 +1855,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0755'
+    dbg.textContent = 'build 1205-0758'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
