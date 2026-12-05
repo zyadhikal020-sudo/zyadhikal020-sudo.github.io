@@ -552,6 +552,10 @@ body.light ::selection{background:#cfe3ff}
 .file{transition:background .16s ease,color .16s ease}
 .ln.proj-line{transition:background .18s ease}
 
+/* a soft light that follows the pointer or the thumb */
+.glow{position:fixed;left:0;top:0;width:70vmax;height:70vmax;margin-left:-35vmax;margin-top:-35vmax;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s ease;will-change:transform;background:radial-gradient(circle at 50% 50%,rgba(86,156,214,.13),rgba(86,156,214,.05) 38%,rgba(86,156,214,0) 68%)}
+body.light .glow{background:radial-gradient(circle at 50% 50%,rgba(10,102,194,.10),rgba(10,102,194,.04) 38%,rgba(10,102,194,0) 68%)}
+
 /* thumb-sized command button where a keyboard hint would be useless */
 .linkish{display:inline-flex;align-items:center;min-height:36px;padding:8px 14px;border:1px solid #3c3c3c;border-radius:5px;background:#262626;color:#c9c9c9;font:inherit;font-size:12px;transition:background .16s ease,border-color .16s ease,transform .12s ease}
 .linkish:active{transform:scale(.98);background:#2f2f2f}
@@ -747,6 +751,8 @@ body,.titlebar,.sidebar,.activity,.tabs,.tab,.panel,.statusbar,.code,.crumbs,.ag
   </div>
 
   <div class="bot-chip" id="botChip" data-mode="idle" role="button" tabindex="0" aria-label="Talk to the agent"><span class="av"><img alt=""></span><span class="lbl">agent</span><span class="dot"></span></div>
+
+  <div class="glow" id="glow" aria-hidden="true"></div>
 
   <div class="palette" id="palette">
     <div class="pal-box">
@@ -2098,6 +2104,7 @@ emptyEl.className='code-empty';
 emptyEl.innerHTML='<div><b>'+t('empty')+'</b><span>'+t('emptyHint')+'</span></div>';
 if(wrapEl) wrapEl.appendChild(emptyEl);
 
+function blip(){ if (window.ZIntro && window.ZIntro.click) window.ZIntro.click(); }
 function isOpen(i){ return openTabs.indexOf(i)>=0; }
 function activeIndex(){
   return (window.ZShell && window.ZShell.active) ? window.ZShell.active() : 0;
@@ -2128,6 +2135,7 @@ function buildTabs(){
   paintTabs();
 }
 function activate(i){
+  blip();
   if(!isOpen(i)) openTab(i);
   if(window.ZShell && window.ZShell.goTo) window.ZShell.goTo(i);
   else if(secs[i]) codeEl.scrollTo({top:Math.max(0,secs[i].offsetTop-12),behavior:reduce?'auto':'smooth'});
@@ -2141,6 +2149,7 @@ function openTab(i){
   if(window.ZScrollType && window.ZScrollType.repaint) window.ZScrollType.repaint();
 }
 function closeTab(i){
+  blip();
   openTabs = openTabs.filter(function(x){ return x!==i; });
   if(secs[i]){ secs[i].style.display='none'; secs[i].dataset.closed='1'; }
   var wasActive = activeIndex()===i;
@@ -2229,6 +2238,7 @@ var projView=document.getElementById('projView');
 function shotSrc(id){ var im=document.getElementById(id); return im ? im.src : ''; }
 function openProject(n){
   var p=PROJECTS[n]; if(!p || !projView) return;
+  blip();
   document.getElementById('pvName').textContent=p.name;
   document.getElementById('pvType').textContent=p.type;
   var shot=document.getElementById('pvShot'); shot.src=shotSrc(p.shot); shot.alt=p.name+' on GitHub';
@@ -2476,6 +2486,25 @@ addEventListener('keydown', function(e){
   if((e.ctrlKey||e.metaKey) && k==='k'){ e.preventDefault(); openPalette(); return; }
   if(e.key==='Escape'){ closePalette(); showView(null); }
 });
+
+/* ================= the light that follows you ================= */
+var glow=document.getElementById('glow');
+if(glow && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  var gx=innerWidth*0.5, gy=innerHeight*0.4, tgx=gx, tgy=gy, graw=null;
+  function gframe(){
+    gx += (tgx-gx)*0.14; gy += (tgy-gy)*0.14;
+    glow.style.transform='translate3d('+gx.toFixed(1)+'px,'+gy.toFixed(1)+'px,0)';
+    if(Math.abs(tgx-gx)>0.6 || Math.abs(tgy-gy)>0.6){ graw=requestAnimationFrame(gframe); }
+    else { graw=null; }
+  }
+  function gkick(){ if(!graw) graw=requestAnimationFrame(gframe); }
+  function move(x,y){ tgx=x; tgy=y; glow.style.opacity='1'; gkick(); }
+  addEventListener('pointermove', function(e){ move(e.clientX, e.clientY); }, {passive:true});
+  addEventListener('touchmove', function(e){
+    var t=e.touches && e.touches[0]; if(t) move(t.clientX, t.clientY);
+  }, {passive:true});
+  setTimeout(function(){ glow.style.opacity='1'; glow.style.transform='translate3d('+gx+'px,'+gy+'px,0)'; }, 900);
+}
 
 /* ================= boot ================= */
 applyLang();
@@ -2796,7 +2825,7 @@ if (/[?&]debug=1/.test(location.search)){
   setInterval(function(){
     var st = window.ZScrollType ? window.ZScrollType.stats() : { typed: 0, total: 0 };
     var ac = window.__acState ? window.__acState() : 'not created yet';
-    dbg.textContent = 'build 1205-0823'
+    dbg.textContent = 'build 1205-0824'
       + '\nintro: ' + (document.getElementById('intro') ? 'running' : 'finished')
       + '   word: ' + typed + '/' + WORD.length
       + '\naudio: ' + ac + '   muted: ' + (window.ZVoice && window.ZVoice.isMuted ? window.ZVoice.isMuted() : '?')
