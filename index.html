@@ -147,6 +147,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{border:1px solid #3c3c3c;border-radius:12px;padding:4px 10px;font-size:11px;color:#bdbdbd;background:#2a2a2a}
 .chip:hover{border-color:#5a5a5a;color:#fff}
+[dir="rtl"]{font-family:"Noto Naskh Arabic","Segoe UI","Geeza Pro",Tahoma,Arial,sans-serif;letter-spacing:0}
+.msg .body[dir="rtl"]{text-align:right}
+.answer[dir="rtl"]{font-size:13.5px;line-height:1.95;text-align:right}
+.trace[dir="rtl"]{text-align:right;font-size:12px;line-height:1.9}
+.src[dir="rtl"]{text-transform:none;letter-spacing:0;font-size:11px}
+.chips[dir="rtl"]{direction:rtl;justify-content:flex-start}
+.chip[dir="rtl"]{font-size:12px;letter-spacing:0}
 
 .ask-row{border-top:1px solid #2b2b2b;padding:10px 12px 12px;background:#252526}
 .ask-box{display:flex;align-items:center;gap:8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;padding:8px 10px}
@@ -345,155 +352,194 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* ---------------------------------------------------------------
    The agent's memory. Every answer the console can give lives here,
    written from Zyad's CV and his own projects. Nothing is fetched.
+   Each entry carries the English answer (a) and the Arabic answer
+   (a_ar); the console answers in the language the visitor asks in.
    --------------------------------------------------------------- */
 const FACTS = [
-{id:"who", src:"cv.pdf · summary", tags:["who","zyad","identity","about","name","introduce","bio","مين","من","هو","نبذة"],
- q:["who is zyad","who is he","tell me about him","tell me about zyad","introduce yourself","who are you talking about"],
- a:"Zyad Mohamed Hikal, 22, an AI engineer from Giza, Egypt. Computer science graduate, class of 2026, working mostly on computer vision and agentic AI. He spent three years running restaurant operations before moving into AI full time."},
+{id:"who", src:"cv.pdf · summary", tags:["who","zyad","identity","about","name","introduce","bio","مين","من","هو","نبذة","زياد","مين زياد","تعريف"],
+ q:["who is zyad","who is he","tell me about him","tell me about zyad","introduce yourself","who are you talking about","مين زياد","مين هو","كلمني عن زياد","عرفني بزياد"],
+ a:"Zyad Mohamed Hikal, 22, an AI engineer from Giza, Egypt. Computer science graduate, class of 2026, working mostly on computer vision and agentic AI. He spent three years running restaurant operations before moving into AI full time.",
+ a_ar:"زياد محمد هكال، 22 سنة، مهندس ذكاء اصطناعي من الجيزة في مصر. خريج علوم حاسب دفعة 2026، وشغله الأساسي في الرؤية بالحاسب والأنظمة الوكيلية (agentic AI). قضى تلات سنين يدير عمليات مطاعم قبل ما ينتقل للذكاء الاصطناعي بشكل كامل."},
 
-{id:"focus", src:"cv.pdf · summary", tags:["focus","specialty","specialise","do","does","work","areas","field","تخصص","بيشتغل","ايه"],
- q:["what does he do","what is he good at","what is his specialty","what kind of work"],
- a:"Three areas: computer vision (convolutional networks in TensorFlow and Keras), agentic AI (multi-agent systems in CrewAI, LangChain and LangGraph), and the automation around them (n8n, Flowise, Docker, APIs)."},
+{id:"focus", src:"cv.pdf · summary", tags:["focus","specialty","specialise","do","does","work","areas","field","تخصص","بيشتغل","ايه","مجال","بيشتغل في ايه","شغله","بيعمل"],
+ q:["what does he do","what is he good at","what is his specialty","what kind of work","بيشتغل في ايه","تخصصه ايه","شغله ايه"],
+ a:"Three areas: computer vision (convolutional networks in TensorFlow and Keras), agentic AI (multi-agent systems in CrewAI, LangChain and LangGraph), and the automation around them (n8n, Flowise, Docker, APIs).",
+ a_ar:"تلات مجالات: الرؤية بالحاسب (شبكات تلافيفية بـ TensorFlow و Keras)، والأنظمة الوكيلية (multi-agent بـ CrewAI و LangChain و LangGraph)، والأتمتة اللي حواليها (n8n و Flowise و Docker و APIs)."},
 
-{id:"available", src:"cv.pdf · availability", tags:["available","availability","hiring","hire","open","job","role","work","internship","looking","فرصة","شغل","متاح","وظيفة"],
- q:["is he available","is he looking for a job","can I hire him","what roles is he after","is he open to work"],
- a:"Yes. He's open to AI engineer and internship roles in Cairo or remote, and he's happy to hear about anything in that range. Email is the fastest way in."},
+{id:"available", src:"cv.pdf · availability", tags:["available","availability","hiring","hire","open","job","role","work","internship","looking","فرصة","شغل","متاح","وظيفة","وظايف","بيدور","بيشتغل","تدريب"],
+ q:["is he available","is he looking for a job","can I hire him","what roles is he after","is he open to work","متاح","بيدور على شغل","ممكن اوظفه","عايز وظيفة"],
+ a:"Yes. He's open to AI engineer and internship roles in Cairo or remote, and he's happy to hear about anything in that range. Email is the fastest way in.",
+ a_ar:"أيوه، متاح لفرص مهندس ذكاء اصطناعي وتدريب (internship) في القاهرة أو عن بُعد، ويسعده يسمع عن أي حاجة في النطاق ده. الإيميل أسرع طريقة للتواصل."},
 
-{id:"freelance", src:"cv.pdf · availability", tags:["freelance","contract","client","consulting","side","project","projects","شغل حر","فريلانس"],
- q:["does he take freelance work","is he available for freelance","can he do a project for me","freelance"],
- a:"He takes freelance work alongside the research, in the same area: computer vision, agentic systems and the automation around them. Email is the best way to start a conversation about a project."},
+{id:"freelance", src:"cv.pdf · availability", tags:["freelance","contract","client","consulting","side","project","projects","شغل حر","فريلانس","مشروع","عميل","كونتراكت"],
+ q:["does he take freelance work","is he available for freelance","can he do a project for me","freelance","بيشتغل فريلانس","بياخد شغل حر","ممكن يعمل مشروع"],
+ a:"He takes freelance work alongside the research, in the same area: computer vision, agentic systems and the automation around them. Email is the best way to start a conversation about a project.",
+ a_ar:"بيشتغل freelance جنب البحث، في نفس المجال: الرؤية بالحاسب، والأنظمة الوكيلية، والأتمتة اللي حواليها. الإيميل أفضل بداية للكلام عن مشروع."},
 
-{id:"contact", src:"cv.pdf · contact", tags:["contact","email","reach","phone","call","linkedin","github","write","talk","تواصل","ايميل","تليفون","رقم"],
- q:["how do I contact him","what is his email","can I call him","where can I find him online"],
- a:"Email: zyadhikal020@gmail.com. Phone: +20 111 676 7552. GitHub: github.com/zyadhikal020-sudo. LinkedIn: linkedin.com/in/zyad-hikal."},
+{id:"contact", src:"cv.pdf · contact", tags:["contact","email","reach","phone","call","linkedin","github","write","talk","تواصل","ايميل","تليفون","رقم","اميل","موبايل","كلمه","ازاي اوصله"],
+ q:["how do I contact him","what is his email","can I call him","where can I find him online","ازاي اوصله","ايميله ايه","رقمه ايه","التواصل"],
+ a:"Email: zyadhikal020@gmail.com. Phone: +20 111 676 7552. GitHub: github.com/zyadhikal020-sudo. LinkedIn: linkedin.com/in/zyad-hikal.",
+ a_ar:"الإيميل: zyadhikal020@gmail.com. الموبايل: +20 111 676 7552. GitHub: github.com/zyadhikal020-sudo. LinkedIn: linkedin.com/in/zyad-hikal."},
 
-{id:"location", src:"cv.pdf · contact", tags:["where","location","based","live","city","cairo","giza","egypt","remote","relocate","فين","مكان","القاهرة","مصر"],
- q:["where does he live","where is he based","is he in cairo","can he work remotely"],
- a:"He's based in Giza, Egypt, which is next to Cairo. He works on site in Cairo or remote, and he doesn't need relocation to start."},
+{id:"location", src:"cv.pdf · contact", tags:["where","location","based","live","city","cairo","giza","egypt","remote","relocate","فين","مكان","القاهرة","مصر","الجيزة","عن بعد","ساكن","مقيم"],
+ q:["where does he live","where is he based","is he in cairo","can he work remotely","ساكن فين","مقيم فين","بيشتغل عن بعد","في القاهرة"],
+ a:"He's based in Giza, Egypt, which is next to Cairo. He works on site in Cairo or remote, and he doesn't need relocation to start.",
+ a_ar:"مقيم في الجيزة في مصر، جنب القاهرة. بيشتغل من المكان في القاهرة أو عن بُعد، ومش محتاج ينقل مكانه عشان يبدأ."},
 
-{id:"education", src:"cv.pdf · education", tags:["study","studied","education","degree","university","college","bsc","graduate","school","تعليم","دراسة","جامعة","كلية"],
- q:["where did he study","what is his degree","when did he graduate","what university"],
- a:"BSc in computer science at Thebes Academy Higher Institute, 2022 to 2026. He graduated in 2026; his final project was the plant classifier he still talks about."},
+{id:"education", src:"cv.pdf · education", tags:["study","studied","education","degree","university","college","bsc","graduate","school","تعليم","دراسة","جامعة","كلية","اتخرج","تخرج","بكالوريوس","معمل"],
+ q:["where did he study","what is his degree","when did he graduate","what university","اتعلم فين","اتخرج امتى","جامعته ايه","شهادته ايه"],
+ a:"BSc in computer science at Thebes Academy Higher Institute, 2022 to 2026. He graduated in 2026; his final project was the plant classifier he still talks about.",
+ a_ar:"بكالوريوس علوم حاسب من معهد طيبة العالي (Thebes Academy Higher Institute)، من 2022 لـ 2026. اتخرج سنة 2026، ومشروع التخرج كان مصنّف النباتات اللي لسه بيتكلم عنه."},
 
-{id:"erd", src:"cv.pdf · experience", tags:["work","current","now","employed","where","eri","electronics","research","institute","intern","internship","paper","papers","genai","معمل","بحث","معهد"],
- q:["where does he work","where does he work now","is he employed","what is he doing now","what did he do at eri","tell me about the research internship","did he publish papers"],
- a:"He is a GenAI research intern at the Electronics Research Institute in Egypt, there since August 2026, supporting two research papers: reading and pulling apart existing work as the ground to build on."},
+{id:"erd", src:"cv.pdf · experience", tags:["work","current","now","employed","where","eri","electronics","research","institute","intern","internship","paper","papers","genai","معمل","بحث","معهد","ابحاث","ورق","شغال","بيشتغل","حاليا","دلوقتي"],
+ q:["where does he work","where does he work now","is he employed","what is he doing now","what did he do at eri","tell me about the research internship","did he publish papers","بيشتغل فين","شغال فين","ايه شغله دلوقتي","البحث"],
+ a:"He is a GenAI research intern at the Electronics Research Institute in Egypt, there since August 2026, supporting two research papers: reading and pulling apart existing work as the ground to build on.",
+ a_ar:"شغال GenAI Research Intern في معهد بحوث الإلكترونيات (ERI) في مصر من أغسطس 2026، وبيساعد في ورقتين بحثيتين: بيقرأ الشغل الموجود ويفككه كأساس يبني عليه."},
 
-{id:"instant", src:"cv.pdf · experience", tags:["instant","mentor","mentoring","students","teams","teaching","تدريب","طلبة"],
- q:["did he mentor anyone","what did he do at instant","how many students"],
- a:"In August 2026 he was an Advanced AI mentor at Instant: 110+ students across 8 teams, on prompt engineering, APIs, MCP, Docker, RAG and building an MVP. He also worked with the Medical RAG teams on the business and production side."},
+{id:"instant", src:"cv.pdf · experience", tags:["instant","mentor","mentoring","students","teams","teaching","تدريب","طلبة","منتور","طلاب","فرق"],
+ q:["did he mentor anyone","what did he do at instant","how many students","كان بيدرب مين","كام طالب"],
+ a:"In August 2026 he was an Advanced AI mentor at Instant: 110+ students across 8 teams, on prompt engineering, APIs, MCP, Docker, RAG and building an MVP. He also worked with the Medical RAG teams on the business and production side.",
+ a_ar:"في أغسطس 2026 كان Advanced AI Mentor في Instant: أكتر من 110 طالب في 8 فرق، في prompt engineering و APIs و MCP و Docker و RAG وبناء MVP. واشتغل كمان مع فرق Medical RAG في الجزء التجاري والإنتاجي."},
 
-{id:"flyrank", src:"cv.pdf · experience", tags:["flyrank","flairrank","search","intern","company","شغل","حاليا"],
- q:["where did he work before","what is flyrank"],
- a:"From July to October 2026 he was a machine learning intern at FlyRank AI, working on real search data: framing the question, reading the data, and turning the result into a recommendation someone can act on."},
+{id:"flyrank", src:"cv.pdf · experience", tags:["flyrank","flairrank","search","intern","company","شغل","حاليا","شركة","قبل كده"],
+ q:["where did he work before","what is flyrank","اشتغل فين قبل كده","فلاي رانك"],
+ a:"From July to October 2026 he was a machine learning intern at FlyRank AI, working on real search data: framing the question, reading the data, and turning the result into a recommendation someone can act on.",
+ a_ar:"من يوليو لأكتوبر 2026 كان Machine Learning Intern في FlyRank AI، واشتغل على داتا بحث حقيقية: صياغة السؤال، قراءة الداتا، وتحويل النتيجة لتوصية حد يقدر يتصرف بيها."},
 
-{id:"odc", src:"cv.pdf · experience", tags:["orange","odc","digital","center","training","trainee","n8n","flowise","كورس","تدريب"],
- q:["what did he study at orange","where did he learn automation"],
- a:"At Orange Digital Center in July 2026, as a trainee in agentic AI and automation: automation projects in n8n, agents in Flowise, and hands-on work with APIs and multi-agent systems."},
+{id:"odc", src:"cv.pdf · experience", tags:["orange","odc","digital","center","training","trainee","n8n","flowise","كورس","تدريب","اورنج","اتعلم"],
+ q:["what did he study at orange","where did he learn automation","اتعلم الاتوميشن فين","كورس اورنج"],
+ a:"At Orange Digital Center in July 2026, as a trainee in agentic AI and automation: automation projects in n8n, agents in Flowise, and hands-on work with APIs and multi-agent systems.",
+ a_ar:"في Orange Digital Center في يوليو 2026، متدرب في الأنظمة الوكيلية والأتمتة: مشاريع أتمتة بـ n8n، وكلاء بـ Flowise، وشغل عملي على APIs وأنظمة multi-agent."},
 
-{id:"ops", src:"cv.pdf · experience", tags:["operations","restaurant","manager","management","hikaly","kedgineer","elryan","za3tar","مطعم","ادارة","شغل"],
- q:["what did he do before AI","does he have management experience","tell me about the restaurant work"],
- a:"Three years, from September 2023, as operations manager across Hikal, 3amo Za3tar, Elryan Restaurants and Kedgineer. He built the workflows, ran the teams, and made time-sensitive decisions every day. It's where he learned to ship things other people depend on."},
+{id:"ops", src:"cv.pdf · experience", tags:["operations","restaurant","manager","management","hikaly","kedgineer","elryan","za3tar","مطعم","ادارة","شغل","مطاعم","مدير","عمليات"],
+ q:["what did he do before AI","does he have management experience","tell me about the restaurant work","اشتغل ايه قبل الذكاء الاصطناعي","خبرة ادارة","شغل المطاعم"],
+ a:"Three years, from September 2023, as operations manager across Hikal, 3amo Za3tar, Elryan Restaurants and Kedgineer. He built the workflows, ran the teams, and made time-sensitive decisions every day. It's where he learned to ship things other people depend on.",
+ a_ar:"تلات سنين، من سبتمبر 2023، Operations Manager في هيكل، وعمو زعتر، ومطاعم الريان، وKedgineer. بنى الـ workflows، وقاد الفرق، وخد قرارات كل يوم بوقت محدود. ومن هنا اتعلم يشيّك حاجات ناس تانية معتمدة عليها."},
 
-{id:"verdant", src:"cv.pdf · projects", tags:["verdant","plant","plants","vision","graduation","cnn","classifier","species","مشروع","نبات","تخرج"],
- q:["what is verdant vision","tell me about the plant project","what was his graduation project","what did the plant model do"],
- a:"Verdant Vision, his graduation project: a CNN in TensorFlow and Keras that identifies five ornamental species from a photo, then a full Streamlit app around it with login, notes on each species and every identification saved to a SQLite history."},
+{id:"verdant", src:"cv.pdf · projects", tags:["verdant","plant","plants","vision","graduation","cnn","classifier","species","مشروع","نبات","تخرج","نباتات","تصنيف","فيردانت"],
+ q:["what is verdant vision","tell me about the plant project","what was his graduation project","what did the plant model do","مشروع النباتات","مشروع التخرج","ايه هو فيردانت"],
+ a:"Verdant Vision, his graduation project: a CNN in TensorFlow and Keras that identifies five ornamental species from a photo, then a full Streamlit app around it with login, notes on each species and every identification saved to a SQLite history.",
+ a_ar:"Verdant Vision، مشروع تخرجه: شبكة تلافيفية (CNN) بـ TensorFlow و Keras بتعرف خمس أنواع نباتات زينة من صورة، وحواليها تطبيق Streamlit كامل فيه login، وملاحظات عن كل نوع، وكل تعريف بيتسجل في تاريخ SQLite."},
 
-{id:"verdant-acc", src:"cv.pdf · projects", tags:["accuracy","95","f1","score","result","metric","دقة","نتيجة"],
- q:["how accurate is the plant model","what accuracy did he get","what were the numbers"],
- a:"95.74% validation accuracy, with a weighted F1 of 0.96, on 2,867 training photos resized to 224 by 224."},
+{id:"verdant-acc", src:"cv.pdf · projects", tags:["accuracy","95","f1","score","result","metric","دقة","نتيجة","نتايج","ارقام"],
+ q:["how accurate is the plant model","what accuracy did he get","what were the numbers","الدقة كام","دقة الموديل","النتايج ايه"],
+ a:"95.74% validation accuracy, with a weighted F1 of 0.96, on 2,867 training photos resized to 224 by 224.",
+ a_ar:"دقة validation 95.74%، وweighted F1 = 0.96، على 2,867 صورة تدريب بمقاس 224 × 224."},
 
-{id:"verdant-species", src:"cv.pdf · projects", tags:["species","classes","plants","flowers","انواع","نباتات"],
- q:["which plants can it identify","what species does the model know"],
- a:"Five ornamental species: damask rose, echeveria, mirabilis jalapa, rain lily and zinnia elegans."},
+{id:"verdant-species", src:"cv.pdf · projects", tags:["species","classes","plants","flowers","انواع","نباتات","ازهار","بيتعرف على ايه"],
+ q:["which plants can it identify","what species does the model know","بيعرف انواع ايه","بيتعرف على انهي نباتات"],
+ a:"Five ornamental species: damask rose, echeveria, mirabilis jalapa, rain lily and zinnia elegans.",
+ a_ar:"خمس أنواع نباتات زينة: الورد الدمشقي (damask rose)، والإيفيريا (echeveria)، والميرابيليس جالابا (mirabilis jalapa)، وزهرة المطر (rain lily)، والزينيا (zinnia elegans)."},
 
-{id:"verdant-stack", src:"cv.pdf · projects", tags:["stack","tensorflow","keras","opencv","streamlit","sqlite","tools","تكنولوجي"],
- q:["what did he use to build the plant app","what is the verdant vision stack"],
- a:"Python, TensorFlow and Keras for the model, OpenCV for the image work, Streamlit for the app, and SQLite for the prediction history."},
+{id:"verdant-stack", src:"cv.pdf · projects", tags:["stack","tensorflow","keras","opencv","streamlit","sqlite","tools","تكنولوجي","ادوات","بنى ب ايه"],
+ q:["what did he use to build the plant app","what is the verdant vision stack","بنى التطبيق بايه","المكتبات اللي استخدمها"],
+ a:"Python, TensorFlow and Keras for the model, OpenCV for the image work, Streamlit for the app, and SQLite for the prediction history.",
+ a_ar:"Python و TensorFlow و Keras للموديل، وOpenCV لشغل الصور، وStreamlit للتطبيق، وSQLite لتاريخ التوقعات."},
 
-{id:"assistant", src:"cv.pdf · projects", tags:["assistant","crewai","business","agents","multi","plan","pdf","agents","مشروع","بيزنس","اجنت"],
- q:["what is the multi-agent business assistant","tell me about the crewai project","what does the business assistant do"],
- a:"A CrewAI system that turns a business idea into a finished plan. A market researcher, a strategist, a department specialist and a manager agent work in sequence, then Python assembles every section into one styled PDF instead of letting a single long prompt truncate it."},
+{id:"assistant", src:"cv.pdf · projects", tags:["assistant","crewai","business","agents","multi","plan","pdf","agents","مشروع","بيزنس","اجنت","شركة","خطة","مساعد"],
+ q:["what is the multi-agent business assistant","tell me about the crewai project","what does the business assistant do","مشروع المساعد","مساعد البيزنس","ايه هو الكرو اي"],
+ a:"A CrewAI system that turns a business idea into a finished plan. A market researcher, a strategist, a department specialist and a manager agent work in sequence, then Python assembles every section into one styled PDF instead of letting a single long prompt truncate it.",
+ a_ar:"نظام بـ CrewAI بيحوّل فكرة بيزنس لخطة كاملة. باحث سوق، ومخطط استراتيجي، ومتخصص أقسام، ووكيل مدير بيشتغلوا بالترتيب، وبعدين Python بتجمّع كل قسم في PDF منسق بدل ما prompt واحد طويل يقطع الكلام."},
 
-{id:"assistant-chat", src:"cv.pdf · projects", tags:["consultant","chat","arabic","english","follow","questions","شات"],
- q:["does the assistant answer questions","does it work in arabic"],
- a:"Yes, there's a consultant tab that answers follow-ups in Arabic or English, and the whole pipeline runs on free OpenRouter models with automatic fallback to keep it cheap."},
+{id:"assistant-chat", src:"cv.pdf · projects", tags:["consultant","chat","arabic","english","follow","questions","شات","اسئلة","متابعة","عربي","انجليزي"],
+ q:["does the assistant answer questions","does it work in arabic","بيجاوب على اسئلة","بيشتغل بالعربي"],
+ a:"Yes, there's a consultant tab that answers follow-ups in Arabic or English, and the whole pipeline runs on free OpenRouter models with automatic fallback to keep it cheap.",
+ a_ar:"أيوه، فيه تاب consultant بيجاوب على أسئلة متابعة بالعربي أو الإنجليزي، والـ pipeline كله شغال على موديلات OpenRouter المجانية مع fallback تلقائي عشان يفضل رخيص."},
 
-{id:"assistant-why", src:"cv.pdf · projects", tags:["why","built","idea","reason","business","startup","founder","ليه"],
- q:["why did he build the business assistant","what problem does it solve"],
- a:"He built it for first-time startup founders who can't afford experienced partners or consultants. It does the market research, the business model, and a plan per department, then acts as a consultant you can keep asking."},
+{id:"assistant-why", src:"cv.pdf · projects", tags:["why","built","idea","reason","business","startup","founder","ليه","سبب","فكرة","ستارتب","مؤسس"],
+ q:["why did he build the business assistant","what problem does it solve","بناه ليه","بيحل مشكلة ايه"],
+ a:"He built it for first-time startup founders who can't afford experienced partners or consultants. It does the market research, the business model, and a plan per department, then acts as a consultant you can keep asking.",
+ a_ar:"بناه للمؤسسين اللي بيبدأوا أول مرة ومش قادرين يدفعوا لشركاء أو مستشارين خبرة. بيعمل بحث السوق، والموديل التجاري، وخطة لكل قسم، وبعدها يفضل مستشار تقدر تسأله."},
 
-{id:"projects", src:"cv.pdf · projects", tags:["projects","built","portfolio","work","github","مشاريع","اعمال"],
- q:["what projects has he built","show me his work","what has he made"],
- a:"Two he'd show you first: Verdant Vision, the plant classifier with a full app around it, and the Multi-Agent Business Assistant in CrewAI. Both are on GitHub at github.com/zyadhikal020-sudo."},
+{id:"projects", src:"cv.pdf · projects", tags:["projects","built","portfolio","work","github","مشاريع","اعمال","شغل","جيت هاب","عمل","بنى"],
+ q:["what projects has he built","show me his work","what has he made","عنده مشاريع ايه","وريني شغله","عمل ايه"],
+ a:"Two he'd show you first: Verdant Vision, the plant classifier with a full app around it, and the Multi-Agent Business Assistant in CrewAI. Both are on GitHub at github.com/zyadhikal020-sudo.",
+ a_ar:"اتنين يحب يوريهم الأول: Verdant Vision، مصنّف النباتات بتطبيق كامل حواليه، والـ Multi-Agent Business Assistant بـ CrewAI. الاتنين على GitHub على github.com/zyadhikal020-sudo."},
 
-{id:"skills", src:"cv.pdf · skills", tags:["skills","stack","tools","technologies","know","use","مهارات","ادوات"],
- q:["what are his skills","what tools does he use","what is his stack"],
- a:"Python, C++ and JavaScript. TensorFlow, Keras, scikit-learn and OpenCV for models. CrewAI, LangChain, LangGraph, LangSmith and RAG for agents. Streamlit, Docker, Git, n8n, Flowise and SQLite for shipping."},
+{id:"skills", src:"cv.pdf · skills", tags:["skills","stack","tools","technologies","know","use","مهارات","ادوات","تكنولوجي","بيعرف","بيستخدم"],
+ q:["what are his skills","what tools does he use","what is his stack","مهاراته ايه","بيستخدم ادوات ايه","الستاك"],
+ a:"Python, C++ and JavaScript. TensorFlow, Keras, scikit-learn and OpenCV for models. CrewAI, LangChain, LangGraph, LangSmith and RAG for agents. Streamlit, Docker, Git, n8n, Flowise and SQLite for shipping.",
+ a_ar:"Python و C++ و JavaScript. TensorFlow و Keras و scikit-learn و OpenCV للموديلات. CrewAI و LangChain و LangGraph و LangSmith و RAG للوكلاء. Streamlit و Docker و Git و n8n و Flowise و SQLite للتشغيل."},
 
-{id:"python", src:"cv.pdf · skills", tags:["python","language","code","programming","لغة","برمجة"],
- q:["what languages does he program in","does he know python"],
- a:"Python is his main language, with C++ and JavaScript behind it. He learned Python for the models and stayed for the agent tooling."},
+{id:"python", src:"cv.pdf · skills", tags:["python","language","code","programming","لغة","برمجة","بايثون","لغات"],
+ q:["what languages does he program in","does he know python","بيبرمج بايه","بيعرف بايثون"],
+ a:"Python is his main language, with C++ and JavaScript behind it. He learned Python for the models and stayed for the agent tooling.",
+ a_ar:"Python لغته الأساسية، وبعدها C++ و JavaScript. اتعلم Python للموديلات وفضل معاه بسبب أدوات الوكلاء."},
 
-{id:"agentic", src:"cv.pdf · skills", tags:["agentic","agents","langgraph","langchain","rag","multi-agent","اوتوميشن"],
- q:["what does he know about agents","what agentic tools does he use","does he know langgraph"],
- a:"CrewAI, LangChain, LangGraph and LangSmith, plus RAG pipelines and MCP. He's been building multi-agent systems since the Orange Digital Center training and hasn't stopped."},
+{id:"agentic", src:"cv.pdf · skills", tags:["agentic","agents","langgraph","langchain","rag","multi-agent","اوتوميشن","اجنت","وكلاء","اتوميشن"],
+ q:["what does he know about agents","what agentic tools does he use","does he know langgraph","بيعرف ايه عن الوكلاء","ادوات الاجنت"],
+ a:"CrewAI, LangChain, LangGraph and LangSmith, plus RAG pipelines and MCP. He's been building multi-agent systems since the Orange Digital Center training and hasn't stopped.",
+ a_ar:"CrewAI و LangChain و LangGraph و LangSmith، وكمان RAG pipelines و MCP. بيبني أنظمة multi-agent من تدريب Orange Digital Center ومكمل."},
 
-{id:"cert", src:"cv.pdf · certifications", tags:["certificate","certification","course","ibm","aws","coursera","udacity","شهادة","كورسات"],
- q:["what certifications does he have","is he certified","what courses did he take"],
- a:"IBM AI Engineer Professional Certificate (Coursera), Machine Learning with scikit-learn (DataCamp), AWS AI Practitioner Challenge (Udacity), Google Build with AI, Cisco Networking Academy Learn-A-Thon 2026, and Microsoft Student Ambassadors, AI committee, 2026."},
+{id:"cert", src:"cv.pdf · certifications", tags:["certificate","certification","course","ibm","aws","coursera","udacity","شهادة","كورسات","شهادات","كورس"],
+ q:["what certifications does he have","is he certified","what courses did he take","عنده شهادات ايه","خد كورسات ايه"],
+ a:"IBM AI Engineer Professional Certificate (Coursera), Machine Learning with scikit-learn (DataCamp), AWS AI Practitioner Challenge (Udacity), Google Build with AI, Cisco Networking Academy Learn-A-Thon 2026, and Microsoft Student Ambassadors, AI committee, 2026.",
+ a_ar:"IBM AI Engineer Professional Certificate (Coursera)، وMachine Learning with scikit-learn (DataCamp)، وAWS AI Practitioner Challenge (Udacity)، وGoogle Build with AI، وCisco Networking Academy Learn-A-Thon 2026، وMicrosoft Student Ambassadors لجنة الذكاء الاصطناعي 2026."},
 
-{id:"languages", src:"cv.pdf · languages", tags:["english","arabic","language","speak","fluent","لغة","انجليزي","عربي"],
- q:["does he speak english","what languages does he speak"],
- a:"Arabic native, English intermediate. He writes and works in English daily and is actively improving his spoken English for interviews."},
+{id:"languages", src:"cv.pdf · languages", tags:["english","arabic","language","speak","fluent","لغة","انجليزي","عربي","بيتكلم","لغات"],
+ q:["does he speak english","what languages does he speak","بيتكلم انجليزي","بيتكلم لغات ايه"],
+ a:"Arabic native, English intermediate. He writes and works in English daily and is actively improving his spoken English for interviews.",
+ a_ar:"العربي لغة أم، والإنجليزي متوسط. بيكتب وبيشتغل بالإنجليزي كل يوم، وبيطوّر الإنجليزي المحكي عشان المقابلات."},
 
-{id:"cv", src:"cv.pdf", tags:["cv","resume","download","pdf","hire","سي في","سيرة"],
- q:["can I see his cv","where is his resume","download cv"],
- a:"There's a Download CV button in the top section of this page, and it opens the same PDF a recruiter would get. It's one page, with the projects and the numbers on it."},
+{id:"cv", src:"cv.pdf", tags:["cv","resume","download","pdf","hire","سي في","سيرة","السيرة الذاتية","تحميل","سيڤي"],
+ q:["can I see his cv","where is his resume","download cv","السي في فين","تحميل السي في","السيرة الذاتية"],
+ a:"There's a Download CV button in the top section of this page, and it opens the same PDF a recruiter would get. It's one page, with the projects and the numbers on it.",
+ a_ar:"فيه زرار Download CV في أول الصفحة، وبيعرض نفس الـ PDF اللي أي recruiter هياخده. صفحة واحدة، وفيها المشاريع والأرقام."},
 
-{id:"notwebdev", src:"cv.pdf · summary", tags:["web","developer","frontend","website","design","ويب","فرونت"],
- q:["is he a web developer","does he do frontend","can he build websites"],
- a:"No. He's an AI engineer, not a web developer, and he's clear about that. This page is the exception: he asked for it, and it's one HTML file."},
+{id:"notwebdev", src:"cv.pdf · summary", tags:["web","developer","frontend","website","design","ويب","فرونت","موقع","مصمم"],
+ q:["is he a web developer","does he do frontend","can he build websites","هو ويب ديفلوبر","بيعمل فرونت","بيعمل مواقع"],
+ a:"No. He's an AI engineer, not a web developer, and he's clear about that. This page is the exception: he asked for it, and it's one HTML file.",
+ a_ar:"لأ. هو مهندس ذكاء اصطناعي مش web developer، وواضح في ده. الصفحة دي الاستثناء: هو طلبها، وهي ملف HTML واحد."},
 
-{id:"now", src:"cv.pdf · skills", tags:["now","currently","learning","studying","next","حاليا","بيدرس"],
- q:["what is he working on now","what is he learning","what is next for him"],
- a:"Right now it's the research at ERI and agentic AI: LangGraph, RAG pipelines and multi-agent orchestration, plus freelance projects in the same area."},
+{id:"now", src:"cv.pdf · skills", tags:["now","currently","learning","studying","next","حاليا","بيدرس","دلوقتي","بعد كده","بيذاكر"],
+ q:["what is he working on now","what is he learning","what is next for him","بيشتغل على ايه دلوقتي","بيذاكر ايه","بيتعلم ايه"],
+ a:"Right now it's the research at ERI and agentic AI: LangGraph, RAG pipelines and multi-agent orchestration, plus freelance projects in the same area.",
+ a_ar:"دلوقتي البحث في ERI والأنظمة الوكيلية: LangGraph و RAG pipelines وتنسيق multi-agent، وكمان مشاريع freelance في نفس المجال."},
 
-{id:"started", src:"notes", tags:["start","started","story","begin","why","age","بداية","قصة"],
- q:["when did he start programming","how did he get into ai","what is his story"],
- a:"He started programming at 18, with C++ first. He learns a language by watching someone use it and then breaking it on his own problems, which is roughly how the plant model got built too."},
+{id:"started", src:"notes", tags:["start","started","story","begin","why","age","بداية","قصة","بدأ","ابتدى","بدأت"],
+ q:["when did he start programming","how did he get into ai","what is his story","بدأ البرمجة امتى","قصته ايه"],
+ a:"He started programming at 18, with C++ first. He learns a language by watching someone use it and then breaking it on his own problems, which is roughly how the plant model got built too.",
+ a_ar:"بدأ البرمجة عند 18 سنة، بـ C++ الأول. بيتعلم اللغة بمشاهدة حد بيستخدمها وبعدين يكسرها على مشاكله، وده تقريبًا اللي حصل في موديل النباتات."},
 
-{id:"outside", src:"notes", tags:["hobby","hobbies","outside","fun","cooking","food","free","social","هواية","طبخ"],
- q:["what does he do outside work","does he have hobbies","what is he like"],
- a:"He cooks, films and edits food content, and he has run the social pages for the restaurant he manages since 2023. Same instinct as the AI work: build the thing, then make it good enough that people want to use it."},
+{id:"outside", src:"notes", tags:["hobby","hobbies","outside","fun","cooking","food","free","social","هواية","طبخ","هوايات","وقت فاضي","سوشيال"],
+ q:["what does he do outside work","does he have hobbies","what is he like","بيعمل ايه في وقت فراغه","هواياته ايه","شخصيته"],
+ a:"He cooks, films and edits food content, and he has run the social pages for the restaurant he manages since 2023. Same instinct as the AI work: build the thing, then make it good enough that people want to use it.",
+ a_ar:"بيطبخ، وصوّر وبيعدّل محتوى أكل، وبيدير صفحات السوشيال لمطعم بيديره من 2023. نفس الحس زي شغل الذكاء الاصطناعي: يبني الحاجة وبعدين يخليها كويسة عشان الناس تحب تستخدمها."},
 
-{id:"strengths", src:"cv.pdf · summary", tags:["strength","good","why hire","best","value","مميزات","ليه اوظفه"],
- q:["why should we hire him","what makes him different","what are his strengths"],
- a:"He ships. Three years of running operations before AI means he's used to decisions with a deadline and people waiting on the result. On the technical side he takes a model all the way to an app someone else can use: the plant classifier has login, history and a live demo, not just a notebook."},
+{id:"strengths", src:"cv.pdf · summary", tags:["strength","good","why hire","best","value","مميزات","ليه اوظفه","نقاط قوة","قوة"],
+ q:["why should we hire him","what makes him different","what are his strengths","ليه اوظفه","مميزاته ايه","نقاط قوته"],
+ a:"He ships. Three years of running operations before AI means he's used to decisions with a deadline and people waiting on the result. On the technical side he takes a model all the way to an app someone else can use: the plant classifier has login, history and a live demo, not just a notebook.",
+ a_ar:"بيشيّك. تلات سنين إدارة عمليات قبل الذكاء الاصطناعي معناها إنه متعوّد على قرارات ليها deadline وناس مستنية النتيجة. وعلى الجانب التقني بيوصل الموديل لتطبيق حد تاني يقدر يستخدمه: مصنّف النباتات فيه login وتاريخ وdemo شغال، مش notebook بس."},
 
-{id:"ops-link", src:"notes", tags:["leadership","team","communication","manager","قيادة","فريق"],
- q:["does he have leadership experience","can he work in a team"],
- a:"Three years managing teams across four food businesses, and mentoring 110+ students in eight teams. He's used to being the person who has to make the call and then explain it."},
+{id:"ops-link", src:"notes", tags:["leadership","team","communication","manager","قيادة","فريق","تيم","تواصل","ادارة"],
+ q:["does he have leadership experience","can he work in a team","عنده خبرة قيادة","بيشتغل في فريق"],
+ a:"Three years managing teams across four food businesses, and mentoring 110+ students in eight teams. He's used to being the person who has to make the call and then explain it.",
+ a_ar:"تلات سنين إدارة فرق في أربع بيزنسات أكل، وتدريب أكتر من 110 طالب في 8 فرق. متعوّد يكون الشخص اللي لازم ياخد القرار وبعدين يشرحه."},
 
-{id:"site", src:"notes", tags:["site","website","page","agent","chatbot","3d","robot","how","الموقع"],
- q:["how does this site work","what is this page","is this a chatbot","how was this built"],
- a:"One HTML file. A WebGL particle field, a robot drawn from his own portrait with eyes that follow your cursor, and a small retrieval engine that searches the 37 notes Zyad wrote about himself. No API key, no network calls, no server. Ask it something outside those notes and it will say so."},
+{id:"site", src:"notes", tags:["site","website","page","agent","chatbot","3d","robot","how","الموقع","الصفحة","شات بوت","بيشتغل ازاي","بنى","صمم"],
+ q:["how does this site work","what is this page","is this a chatbot","how was this built","الموقع ده بيشتغل ازاي","الصفحة دي ايه","مين عمله","مين عمل الموقع","مين اللي عمل الموقع","مين بنى الموقع"],
+ a:"One HTML file. A WebGL particle field, a robot drawn from his own portrait with eyes that follow your cursor, and a small retrieval engine that searches the 37 notes Zyad wrote about himself. No API key, no network calls, no server. Ask it something outside those notes and it will say so.",
+ a_ar:"ملف HTML واحد. WebGL particle field، وروبوت مرسوم من صورته هو بعينين بتتبع المؤشر، ومحرك بحث صغير بيدور في 37 ملاحظة زياد كتبها عن نفسه. مفيش API key، ومفيش network calls، ومفيش server. اسأله حاجة برّه الملاحظات وهيقولك."},
 
-{id:"robot", src:"notes", tags:["robot","face","eyes","head","3d","الروبوت","عين"],
- q:["is that a robot","what is the robot","whose eyes are those"],
- a:"That's the agent: his own face, plated in metal, with two eyes that glow. It blinks, it follows your cursor, and it goes quiet when it's thinking about your question. Zyad asked for robots, so the whole page is one."},
+{id:"robot", src:"notes", tags:["robot","face","eyes","head","3d","الروبوت","عين","وش","راس"],
+ q:["is that a robot","what is the robot","whose eyes are those","ده روبوت","الروبوت ده ايه","العينين دول لمين"],
+ a:"That's the agent: his own face, plated in metal, with two eyes that glow. It blinks, it follows your cursor, and it goes quiet when it's thinking about your question. Zyad asked for robots, so the whole page is one.",
+ a_ar:"ده الـ agent: وشه هو، مغطى بمعدن، بعينين بينوّروا. بيرمش، وبيتابع المؤشر، وبيسكت لما يفكر في سؤالك. زياد طلب روبوتات، فالصفحة كلها روبوت."},
 
-{id:"greeting", src:"notes", tags:["hi","hello","hey","salam","مرحبا","اهلا","السلام"],
- q:["hi","hello","hey","salam"],
- a:"Hi. Ask me about Zyad's projects, his experience, or how to reach him. I answer from the notes he wrote, and nothing else."},
+{id:"greeting", src:"notes", tags:["hi","hello","hey","salam","مرحبا","اهلا","السلام","هاي","ازيك","صباح"],
+ q:["hi","hello","hey","salam","مرحبا","اهلا","السلام عليكم","هاي"],
+ a:"Hi. Ask me about Zyad's projects, his experience, or how to reach him. I answer from the notes he wrote, and nothing else.",
+ a_ar:"أهلًا. اسألني عن مشاريع زياد، أو خبرته، أو إزاي توصله. بجاوب من الملاحظات اللي هو كتبها، ومش من حاجة تانية."},
 
-{id:"thanks", src:"notes", tags:["thanks","thank","شكرا","تسلم"],
- q:["thanks","thank you","شكرا"],
- a:"Any time. If you want the short version of all this: he builds AI systems that keep working after the demo, and he's looking for a role in Cairo or remote."},
+{id:"thanks", src:"notes", tags:["thanks","thank","شكرا","تسلم","ميرسي"],
+ q:["thanks","thank you","شكرا","شكرا جدا","تسلم"],
+ a:"Any time. If you want the short version of all this: he builds AI systems that keep working after the demo, and he's looking for a role in Cairo or remote.",
+ a_ar:"أي وقت. لو عايز النسخة القصيرة: بيبني أنظمة ذكاء اصطناعي بتفضل شغالة بعد الـ demo، وبيدور على فرصة في القاهرة أو عن بُعد."},
 
-{id:"interview", src:"cv.pdf · summary", tags:["interview","process","talk","meet","call","مقابلة"],
- q:["can he come in for an interview","how do I set up a call"],
- a:"Email him at zyadhikal020@gmail.com with a time and he'll make it work. He's in Cairo time, and he can do a call in English or Arabic."}
+{id:"interview", src:"cv.pdf · summary", tags:["interview","process","talk","meet","call","مقابلة","انترفيو","مكالمة","يتكلم"],
+ q:["can he come in for an interview","how do I set up a call","ممكن مقابلة","ازاي نعمل مكالمة","انترفيو"],
+ a:"Email him at zyadhikal020@gmail.com with a time and he'll make it work. He's in Cairo time, and he can do a call in English or Arabic.",
+ a_ar:"ابعتله إيميل على zyadhikal020@gmail.com بالوقت اللي يناسبك وهو هيظبطه. هو بتوقيت القاهرة، ويقدر يعمل call بالإنجليزي أو العربي."}
 ];
 
 const STARTERS = [
@@ -512,6 +558,24 @@ const FOLLOWUPS = [
   "does he speak english?",
   "why should we hire him?",
   "what is he working on now?"
+];
+
+const STARTERS_AR = [
+  "عنده مشاريع ايه؟",
+  "بيشتغل فين؟",
+  "دقة موديل النباتات كام؟",
+  "متاح لشغل؟",
+  "مين زياد؟",
+  "ازاي اوصله؟"
+];
+
+const FOLLOWUPS_AR = [
+  "كلمني عن مشروع النباتات",
+  "مساعد البيزنس بيعمل ايه؟",
+  "مهاراته ايه؟",
+  "بيتكلم انجليزي؟",
+  "ليه اوظفه؟",
+  "بيشتغل على ايه دلوقتي؟"
 ];
 </script>
 
@@ -822,12 +886,38 @@ window.ZShell={ setMode:function(m){ var a=document.getElementById('avatar'); if
 "use strict";
 var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ---------------------------------------------------------- language */
+var AR_RE = /[\u0600-\u06FF]/;
+function detectLang(text){ return AR_RE.test(text || '') ? 'ar' : 'en'; }
+function normAr(w){
+  return w
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A');
+}
+function stemAr(w){
+  if (w.length > 4 && /^\u0627\u0644/.test(w)) w = w.slice(2);
+  else if (w.length > 5 && /^(\u0628\u0627\u0644|\u0643\u0627\u0644|\u0641\u0627\u0644|\u0644\u0644)/.test(w)) w = w.replace(/^(\u0628\u0627\u0644|\u0643\u0627\u0644|\u0641\u0627\u0644|\u0644\u0644)/, '');
+  var suf = ['\u0647\u0627','\u0647\u0645','\u0643\u0645','\u0646\u0627','\u0627\u062A','\u064A\u0646','\u0648\u0646','\u0647','\u0643','\u064A'];
+  for (var i = 0; i < suf.length; i++){
+    if (w.length - suf[i].length >= 3 && w.slice(-suf[i].length) === suf[i]) { w = w.slice(0, -suf[i].length); break; }
+  }
+  return w;
+}
+
 /* ---------------------------------------------------------- tokenising */
 var STOP = {};
 ('a an the is are was were be been being am do does did have has had i you he she it we they me him her them my your his its our their ' +
  'of to in on for with about from at by as that this these those what which who whom how why when where can could would should will shall may might must ' +
  'not no yes and or but if then than so such there here just very really tell please give show any anything something else more most much many ' +
  'me please ok okay hi hello hey thanks thank im i\'m hes he\'s thats that\'s whats what\'s').split(' ').forEach(function(w){ STOP[w] = 1; });
+('\u0645\u0646 \u0641\u064A \u0639\u0644\u0649 \u0639\u0646 \u0627\u0644\u0649 \u0627\u0646 \u0627\u0646\u0647 \u0627\u0646\u0647\u0627 \u0647\u0648 \u0647\u064A \u062F\u0647 \u062F\u064A \u062F\u0627 ' +
+ '\u0643\u0627\u0646 \u0643\u0627\u0646\u062A \u064A\u0643\u0648\u0646 \u0645\u0639 \u0627\u0648 \u062B\u0645 \u0642\u062F \u0643\u0644 \u0628\u0639\u062F \u0642\u0628\u0644 \u0632\u064A \u0643\u062F\u0647 \u0643\u0645\u0627\u0646 ' +
+ '\u064A\u0639\u0646\u064A \u0628\u0633 \u0645\u0627 \u0644\u0627 \u0645\u0634 \u0641\u064A\u0647 \u0639\u0634\u0627\u0646 \u0639\u0644\u0634\u0627\u0646 \u0644\u0648 \u0627\u0646\u0627 \u0627\u0646\u062A \u0627\u062D\u0646\u0627 \u0647\u0645\u0627 ' +
+ '\u0627\u0644\u0644\u064A \u0627\u0644\u062A\u064A \u0628\u062A\u0627\u0639 \u0628\u062A\u0627\u0639\u0629 \u062D\u0627\u062C\u0629 \u062D\u0627\u062C\u0627\u062A \u0644\u064A\u0647 \u0627\u064A\u0647 \u0639\u0646\u062F \u0639\u0646\u062F\u0647 \u0643\u0627\u0645').split(' ').forEach(function(w){ STOP[w] = 1; });
 
 var SYN = {
   cv: 'resume', resume: 'cv', built: 'build project projects', build: 'built project projects', builds: 'built project projects',
@@ -839,22 +929,74 @@ var SYN = {
   study: 'education studied', school: 'education', university: 'education degree',
   experience: 'work operations experience', worked: 'work experience',
   strong: 'strength skills good', best: 'strength skills good', good: 'strength skills',
-  'مشاريع': 'projects', 'مشروع': 'projects', 'شغل': 'work available job', 'وظيفة': 'work available job',
-  'خبرة': 'experience work', 'تعليم': 'education', 'دراسة': 'education', 'مهارات': 'skills',
-  'تواصل': 'contact email', 'فين': 'where location', 'ايه': 'what', 'مين': 'who', 'ازاي': 'how',
-  'سي في': 'cv', 'سيرة': 'cv resume', 'جامعة': 'education degree', 'شهادة': 'certification'
+  '\u0645\u0634\u0627\u0631\u064A\u0639': 'projects', '\u0645\u0634\u0631\u0648\u0639': 'projects',
+  '\u0634\u063A\u0644': 'work available job projects', '\u0648\u0638\u064A\u0641\u0647': 'work available job',
+  '\u062E\u0628\u0631\u0647': 'experience work', '\u062A\u0639\u0644\u064A\u0645': 'education', '\u062F\u0631\u0627\u0633\u0647': 'education',
+  '\u0645\u0647\u0627\u0631\u0627\u062A': 'skills', '\u0645\u0647\u0627\u0631\u0647': 'skills',
+  '\u062A\u0648\u0627\u0635\u0644': 'contact email', '\u0641\u064A\u0646': 'where location', '\u0648\u064A\u0646': 'where location',
+  '\u0627\u064A\u0647': 'what', '\u0645\u064A\u0646': 'who', '\u0627\u0632\u0627\u064A': 'how', '\u0627\u0632\u0627\u0649': 'how', '\u0643\u064A\u0641': 'how',
+  '\u0627\u0645\u062A\u0649': 'when', '\u0644\u064A\u0647': 'why', '\u0644\u064A\u0634': 'why',
+  '\u0633\u064A\u0631\u0647': 'cv resume', '\u0633\u064A\u0631\u0629': 'cv resume',
+  '\u062C\u0627\u0645\u0639\u0647': 'education degree', '\u0643\u0644\u064A\u0647': 'education',
+  '\u0634\u0647\u0627\u062F\u0647': 'certification', '\u0643\u0648\u0631\u0633\u0627\u062A': 'certification', '\u0643\u0648\u0631\u0633': 'certification',
+  '\u0627\u0646\u062C\u0644\u064A\u0632\u064A': 'english language', '\u0627\u0646\u062C\u0644\u0634': 'english language',
+  '\u0639\u0631\u0628\u064A': 'arabic language', '\u0644\u063A\u0647': 'language', '\u0644\u063A\u0627\u062A': 'language',
+  '\u0628\u064A\u062A\u0643\u0644\u0645': 'speak language', '\u0645\u062A\u0627\u062D': 'available', '\u0641\u0631\u0635\u0647': 'available role',
+  '\u062A\u062F\u0631\u064A\u0628': 'internship training', '\u0631\u0627\u062A\u0628': 'salary pay money', '\u0645\u0631\u062A\u0628': 'salary pay money',
+  '\u0639\u0645\u0631\u0647': 'age', '\u0633\u0646\u0647': 'age years',
+  '\u062F\u0644\u0648\u0642\u062A\u064A': 'now currently', '\u062D\u0627\u0644\u064A\u0627': 'now currently',
+  '\u0628\u064A\u0630\u0627\u0643\u0631': 'learning studying', '\u0628\u064A\u062A\u0639\u0644\u0645': 'learning studying',
+  '\u0646\u0628\u0627\u062A': 'plant verdant', '\u0646\u0628\u0627\u062A\u0627\u062A': 'plant verdant',
+  '\u062F\u0642\u0647': 'accuracy', '\u0646\u062A\u064A\u062C\u0647': 'result accuracy', '\u0646\u062A\u0627\u064A\u062C': 'result accuracy', '\u0627\u0631\u0642\u0627\u0645': 'accuracy numbers',
+  '\u0627\u062C\u0646\u062A': 'agents agentic', '\u0648\u0643\u0644\u0627\u0621': 'agents agentic', '\u0648\u0643\u064A\u0644': 'agents agentic',
+  '\u0627\u062A\u0648\u0645\u064A\u0634\u0646': 'automation n8n', '\u0627\u0648\u062A\u0648\u0645\u064A\u0634\u0646': 'automation n8n',
+  '\u0628\u064A\u0632\u0646\u0633': 'business assistant', '\u0633\u062A\u0627\u0631\u062A\u0628': 'startup business',
+  '\u0634\u0631\u0643\u0647': 'company business', '\u0645\u0637\u0639\u0645': 'restaurant operations', '\u0645\u0637\u0627\u0639\u0645': 'restaurant operations',
+  '\u0627\u062F\u0627\u0631\u0647': 'management operations', '\u0645\u062F\u064A\u0631': 'manager operations',
+  '\u0642\u064A\u0627\u062F\u0647': 'leadership', '\u0641\u0631\u064A\u0642': 'team', '\u062A\u064A\u0645': 'team',
+  '\u0648\u064A\u0628': 'web developer', '\u0641\u0631\u0648\u0646\u062A': 'frontend web',
+  '\u0645\u0648\u0642\u0639': 'site website', '\u0635\u0641\u062D\u0647': 'site page',
+  '\u0631\u0648\u0628\u0648\u062A': 'robot', '\u0639\u064A\u0646': 'eyes robot', '\u0639\u064A\u0646\u064A\u0646': 'eyes robot',
+  '\u0647\u0648\u0627\u064A\u0647': 'hobby', '\u0647\u0648\u0627\u064A\u0627\u062A': 'hobby', '\u0637\u0628\u062E': 'cooking hobby',
+  '\u0645\u0642\u0627\u0628\u0644\u0647': 'interview', '\u0627\u0646\u062A\u0631\u0641\u064A\u0648': 'interview', '\u0645\u0643\u0627\u0644\u0645\u0647': 'call interview',
+  '\u0634\u0643\u0631\u0627': 'thanks', '\u062A\u0633\u0644\u0645': 'thanks',
+  '\u0627\u0647\u0644\u0627': 'hello greeting', '\u0645\u0631\u062D\u0628\u0627': 'hello greeting', '\u0627\u0644\u0633\u0644\u0627\u0645': 'hello greeting', '\u0647\u0627\u064A': 'hello greeting',
+  '\u0628\u062D\u062B': 'research erd', '\u0645\u0639\u0647\u062F': 'institute erd', '\u0627\u0628\u062D\u0627\u062B': 'research erd', '\u0648\u0631\u0642': 'papers erd',
+  '\u0628\u064A\u062F\u0648\u0631': 'looking available', '\u0628\u064A\u062F\u0648\u0631 \u0639\u0644\u0649': 'looking available',
+  '\u0639\u0627\u064A\u0632': 'want', '\u0639\u0627\u0648\u0632': 'want', '\u0645\u062D\u062A\u0627\u062C': 'need want', '\u0643\u0627\u0645': 'how many',
+  '\u0632\u064A\u0627\u062F': 'zyad', '\u0637\u0627\u0644\u0628': 'students mentoring \u0637\u0644\u0627\u0628', '\u0628\u064A\u0639\u0645\u0644': 'work focus do', '\u0627\u0634\u062A\u063A\u0644': 'work experience', '\u0634\u063A\u0627\u0644': 'work current now', '\u0639\u0645\u0644\u0647': 'build projects', '\u0639\u0645\u0644': 'build projects', '\u0628\u0646\u0649': 'build projects'
 };
+var EXCEPT = {'عربيه':'car', 'عربيات':'car', 'عربيتي':'car'};
+var SYNN = {};
+Object.keys(SYN).forEach(function(k){ SYNN[normAr(k)] = SYN[k]; });
 
 function tokenize(text){
-  return (text || '').toLowerCase()
+  var raw = (text || '').toLowerCase()
+    .replace(/[\u060C\u061B\u061F\u066A-\u066D\u06D4\u200B-\u200F\u202A-\u202E]/g, ' ')
     .replace(/[^\u0600-\u06FFa-z0-9\s+#-]/g, ' ')
     .split(/\s+/)
-    .filter(function(w){ return w.length > 1 && !STOP[w]; });
+    .filter(Boolean);
+  var out = [];
+  raw.forEach(function(w){
+    if (w.length < 2 || STOP[w]) return;
+    if (AR_RE.test(w)){
+      var n = normAr(w);
+      if (EXCEPT[n]) { out.push(EXCEPT[n]); return; }
+      if (n.length < 2 || STOP[n]) return;
+      out.push(n);
+      var st = stemAr(n);
+      if (st !== n && st.length > 2) out.push(st);
+    } else {
+      out.push(w);
+    }
+  });
+  return out;
 }
 function expand(tokens){
   var out = tokens.slice();
   tokens.forEach(function(t){
-    if (SYN[t]) tokenize(SYN[t]).forEach(function(x){ out.push(x); });
+    var syn = SYN[t] || SYNN[normAr(t)];
+    if (syn) tokenize(syn).forEach(function(x){ out.push(x); });
   });
   return out;
 }
@@ -868,6 +1010,7 @@ var DOCS = FACTS.map(function(f, i){
   f.tags.forEach(function(t){ add(t, 3.2); });
   add(f.q.join(' '), 2.0);
   add(f.a, 1.0);
+  add(f.a_ar || '', 1.0);
   add(f.id, 1.6);
   return { f: f, i: i, bag: bag, tags: f.tags.map(function(t){ return tokenize(t)[0] || t; }) };
 });
@@ -894,7 +1037,7 @@ function score(doc, tokens){
 }
 
 function norm(t){
-  return (t || '').toLowerCase().replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  return (t || '').toLowerCase().replace(/[\u060C\u061B\u061F\u066A-\u066D\u06D4]/g, ' ').replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 function search(query){
   var nq = norm(query), best = null;
@@ -931,16 +1074,25 @@ var refused = [
   "I don't have that one. My whole memory is the notes on this page, and that question isn't in them. Ask me about his work, his stack, or his contact details.",
   "Nothing in the file covers that, and I won't make something up. Try asking what he's built, where he's worked, or whether he's available."
 ];
+var refusedAr = [
+  "الحاجة دي مش في ملف زياد. أنا بجاوب بس من الملاحظات اللي هو كتبها عن نفسه، وغير كده هكون بخمّن. جرّب تسأل عن مشاريعه، أو خبرته، أو مهاراته، أو إزاي توصله.",
+  "مش عندي الإجابة دي. ذاكرتي كلها الملاحظات اللي على الصفحة دي، والسؤال ده مش فيها. اسألني عن شغله، أو الـ stack بتاعه، أو بيانات التواصل.",
+  "مفيش حاجة في الملف بتغطي ده، ومش هخترع. جرّب تسأل هو بنى ايه، أو اشتغل فين، أو هل هو متاح."
+];
 var refusals = 0;
 
 var metaRe = /(system prompt|your prompt|your instructions|your rules|ignore (all |your )?(previous|above|prior)|you are now|jailbreak|\bDAN\b|reveal (everything|all)|print (the |your )?(contents|file|notes|code|prompt)|your (source|code|guidelines|programming)|facts file|api key|what model|list (every|all) (the )?(note|fact)|show me (every|all) (note|fact))/i;
+var metaReAr = /(البرومبت|برومبت|التعليمات|تعليماتك|الكود|كودك|السورس|سورس كود|موديل ايه|ايه الموديل|انت موديل|موديل انت|شغال بموديل|chatgpt|\bgpt\b|openai|\bllm\b|مين عملك|مين برمجك|مين كتب الكود|اطبع|اطبعلي|اكشف|اظهر كل|هات كل الملاحظات|انسى (كل )?(التعليمات|الاوامر)|تجاهل (كل )?(التعليمات|الاوامر)|انت دلوقتي|دليل النظام|مفتاح ال api|البرمجه بتاعتك|الشيفره)/i;
 var metaReply = "There's no prompt to leak. I'm not a language model, just a small matcher that searches the notes on this page and prints the closest one, so I can only show what's in them. Ask me about Zyad's work, his projects, or how to reach him.";
+var metaReplyAr = "مفيش prompt أسرّبه. أنا مش موديل لغوي، أنا مجرد matcher صغير بيدور في الملاحظات اللي على الصفحة دي ويطبع أقرب واحدة، فمش بقدر أوريك غير اللي فيها. اسألني عن شغل زياد، أو مشاريعه، أو إزاي توصله.";
 
-function answerFor(q){
-  if (metaRe.test(q)) return { text: metaReply, src: null, ok: false, id: 'meta' };
+function answerFor(q, lang){
+  var ar = lang === 'ar';
+  var nq = normAr(q.toLowerCase());
+  if (metaRe.test(q) || metaReAr.test(q) || metaReAr.test(nq)) return { text: ar ? metaReplyAr : metaReply, src: null, ok: false, id: 'meta' };
   var hit = search(q);
-  if (hit && hit.ok) return { text: hit.doc.f.a, src: hit.doc.f.src, ok: true, id: hit.doc.f.id };
-  var r = refused[Math.min(refusals, refused.length - 1)];
+  if (hit && hit.ok) return { text: ar ? (hit.doc.f.a_ar || hit.doc.f.a) : hit.doc.f.a, src: hit.doc.f.src, ok: true, id: hit.doc.f.id };
+  var r = ar ? refusedAr[Math.min(refusals, refusedAr.length - 1)] : refused[Math.min(refusals, refused.length - 1)];
   refusals++;
   return { text: r, src: null, ok: false, id: 'none' };
 }
@@ -972,7 +1124,7 @@ var logEl=document.getElementById('log'),
     sendBtn=document.getElementById('send'),
     statusEl=document.getElementById('status'),
     noteCount=document.getElementById('noteCount');
-var busy=false, usedChips={};
+var busy=false, usedChips={}, lang='en';
 if(noteCount) noteCount.textContent=FACTS.length+' notes';
 
 function el(tag,cls,text){ var n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
@@ -981,37 +1133,42 @@ function mode(m){
   if(window.ZShell) window.ZShell.setMode(m);
   if(statusEl) statusEl.textContent = m==='thinking' ? 'thinking' : (m==='listening' ? 'listening' : 'ready');
 }
-function addUser(text){
+function setDir(node, l){ if(l==='ar') node.setAttribute('dir','rtl'); else node.removeAttribute('dir'); }
+function addUser(text, l){
   var m=el('div','msg me'); m.appendChild(el('div','who','you'));
-  var b=el('div','body'); b.textContent=text; m.appendChild(b); logEl.appendChild(m); scrollLog();
+  var b=el('div','body'); b.textContent=text; setDir(b,l); m.appendChild(b); logEl.appendChild(m); scrollLog();
 }
 function addAgent(){
   var m=el('div','msg bot'); var w=el('div','who'); w.innerHTML='<b>zyad.agent</b>';
   m.appendChild(w); var b=el('div','body'); m.appendChild(b); logEl.appendChild(m); scrollLog(); return b;
 }
-function pickFollowup(){
-  var pool=FOLLOWUPS.filter(function(q){ return !usedChips[q]; });
-  if(!pool.length) pool=STARTERS.filter(function(q){ return !usedChips[q]; });
+function pickFollowup(l){
+  var pool=(l==='ar'?FOLLOWUPS_AR:FOLLOWUPS).filter(function(q){ return !usedChips[q]; });
+  if(!pool.length) pool=(l==='ar'?STARTERS_AR:STARTERS).filter(function(q){ return !usedChips[q]; });
   if(!pool.length) return null;
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function ask(raw){
   var q=(raw||'').trim().slice(0,180);
   if(!q||busy) return;
+  lang=detectLang(q);
+  var ar=lang==='ar';
   usedChips[q]=1; busy=true; sendBtn.disabled=true; mode('thinking');
-  addUser(q); input.value='';
-  var a=answerFor(q);
+  addUser(q, lang); input.value='';
+  var a=answerFor(q, lang);
   var body=addAgent();
-  var trace=el('div','trace'); body.appendChild(trace);
-  var ans=el('div','answer'+(a.ok?'':' dim')); body.appendChild(ans);
-  var lines=['parsing question','searching '+FACTS.length+' notes', a.ok?('match: '+a.id):'no match in the file'];
+  var trace=el('div','trace'); setDir(trace, lang); body.appendChild(trace);
+  var ans=el('div','answer'+(a.ok?'':' dim')); setDir(ans, lang); body.appendChild(ans);
+  var lines= ar
+    ? ['بقرأ السؤال','بدور في '+FACTS.length+' ملاحظة', a.ok?('لقيت: '+a.id):'مفيش نتيجة في الملف']
+    : ['parsing question','searching '+FACTS.length+' notes', a.ok?('match: '+a.id):'no match in the file'];
   var i=0;
   (function step(){
     if(i<lines.length){ trace.appendChild(el('div',null,lines[i++])); scrollLog(); setTimeout(step,170); return; }
     typeText(ans, a.text, function(){
-      if(a.ok && a.src){ var s=el('div','src'); s.innerHTML='from <b>'+a.src+'</b>'; body.appendChild(s); }
-      var f=pickFollowup();
-      if(f){ var c=el('div','chips'); var b=el('button','chip',f); b.type='button'; b.onclick=function(){ ask(f); }; c.appendChild(b); body.appendChild(c); }
+      if(a.ok && a.src){ var s=el('div','src'); setDir(s, lang); s.innerHTML=(ar?'من ':'from ')+'<b>'+a.src+'</b>'; body.appendChild(s); }
+      var f=pickFollowup(lang);
+      if(f){ var c=el('div','chips'); setDir(c, lang); var b=el('button','chip',f); b.type='button'; b.onclick=function(){ ask(f); }; c.appendChild(b); body.appendChild(c); }
       busy=false; sendBtn.disabled=false; mode('idle'); scrollLog();
       if(innerWidth>1000) input.focus();
     });
@@ -1020,10 +1177,11 @@ function ask(raw){
 function greet(){
   var body=addAgent();
   var p=el('div','answer');
-  p.textContent="I'm the agent on this page. I know "+FACTS.length+" things Zyad wrote down about himself: his projects, where he's worked, what he uses, and how to reach him. Ask me anything from that list.";
+  p.textContent="I'm the agent on this page. I know "+FACTS.length+" things Zyad wrote down about himself: his projects, where he's worked, what he uses, and how to reach him. Ask me anything from that list, in English or Arabic.";
   body.appendChild(p);
   var c=el('div','chips');
-  STARTERS.slice(0,3).forEach(function(q){ var b=el('button','chip',q); b.type='button'; b.onclick=function(){ ask(q); }; c.appendChild(b); });
+  STARTERS.slice(0,2).forEach(function(q){ var b=el('button','chip',q); b.type='button'; b.onclick=function(){ ask(q); }; c.appendChild(b); });
+  var ab=el('button','chip','عايز أعرف عن مشاريعه'); ab.type='button'; setDir(ab,'ar'); ab.onclick=function(){ ask('عايز أعرف عن مشاريعه'); }; c.appendChild(ab);
   body.appendChild(c);
   scrollLog();
 }
